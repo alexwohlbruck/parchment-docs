@@ -22,6 +22,7 @@
     "openrouter",
     "serpapi",
     "liteapi",
+    "mangrove",
     "---User Integrations---",
     "openstreetmap-account",
     "dawarich"
