@@ -120,6 +120,29 @@ With Cloudflare in front of Caddy, `TRUSTED_PROXY_HOPS=2` is not enough on its o
 
 Caddy then forwards `<client>, <cloudflare edge>`, which `2` reads correctly. If you also set `client_ip_headers CF-Connecting-IP` and rewrite the header with `header_up X-Forwarded-For {client_ip}`, the API gets the client address alone, so use `1` instead.
 
+### Paid API caps
+
+Parchment caps how many calls it makes to each paid provider per day, so traffic that slips past the rate limits can't run up a bill. Once a provider's cap is spent, the server stops calling it until midnight UTC: searches and place details fall back to other sources, and its map tiles answer `503`. The counts reset when the server restarts.
+
+| Provider | Calls a day |
+|---|---|
+| Google Maps | 20,000 |
+| Google Photorealistic 3D Tiles | 50,000 |
+| Foursquare | 20,000 |
+| Geoapify | 3,000 |
+| Transitland | 20,000 |
+| LiteAPI | 20,000 |
+| SerpApi | 500 |
+| OpenWeatherMap | 1,000 |
+| Mapillary | 200,000 |
+| Esri | 60,000 |
+
+Match them to your plans with `UPSTREAM_DAILY_CAPS`, a comma-separated list of integration ids. `0` removes a cap:
+
+```bash
+UPSTREAM_DAILY_CAPS=google-maps=5000,serpapi=200,mapillary=0
+```
+
 ## Updating
 
 From the repository directory:
