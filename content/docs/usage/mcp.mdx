@@ -26,7 +26,7 @@ Every request needs a user with the `premium:ask` permission (the Premium role) 
 There are two ways to connect. Both hand the client a token limited to the [scopes](#scopes) you choose:
 
 - **Sign in with OAuth.** Hosted connectors in claude.ai and ChatGPT, and any client that follows the [MCP authorization spec](https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization), find Parchment's sign-in by themselves. Add the server URL, sign in to Parchment when the client asks, and choose what it can do.
-- **An access token.** Create one in **Settings → Account → Access tokens**, choose its scopes and how long it lasts, and send it as a header:
+- **An API key.** Create one in **Settings → Connections → API keys**, choose its scopes and how long it lasts, and send it as a header:
 
 ```
 Authorization: Bearer pat_…
@@ -34,7 +34,7 @@ Authorization: Bearer pat_…
 
 The token is shown once. Parchment stores only a hash of it, so a lost token can't be recovered. Revoke it and create a new one.
 
-Apps you signed in to show up under **Settings → Account → Connected apps**, and tokens under **Access tokens**. Revoking either one cuts off access at once.
+Apps you signed in to show up under **Settings → Connections → Connected apps**, and keys under **API keys**. Revoking either one cuts off access at once. The same page shows your server's connector URL, ready to copy.
 
 ### Scopes
 
@@ -76,7 +76,7 @@ A full sign-in session is accepted too (`Authorization: Bearer <session token>`)
 
 ### claude.ai and ChatGPT
 
-Add a custom connector with the URL `https://<your server>/mcp`. The first time you use it, the connector opens Parchment's sign-in and asks what it may do.
+Add a custom connector with the URL `https://<your server>/mcp` (copy it from **Settings → Connections**). The first time you use it, the connector opens Parchment's sign-in and asks what it may do.
 
 ### Claude Code
 
