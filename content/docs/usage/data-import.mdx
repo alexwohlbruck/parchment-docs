@@ -1,0 +1,65 @@
+---
+title: Import from other maps
+description: Bring your saved places over from Google Maps or Apple Maps.
+---
+
+Go to **Settings → Account → Import from other maps**. The import is one-time. Running it again with the same export skips places you already have, so you can safely re-import after saving more places in another app.
+
+---
+
+## Google Maps
+
+1. Open [Google Takeout](https://takeout.google.com/settings/takeout/custom/local_actions,save) and select **Saved** and **Maps (your places)**. Leave everything else out to keep the download small.
+2. Download the archive when Google emails you.
+3. In Parchment, press **Choose file** and pick the zip. Loose `.csv` and `.json` files from the archive work too.
+
+| From Google | In Parchment |
+|---|---|
+| Each saved list (Want to go, Favorites, your own lists) | A collection with the same name |
+| Starred places | A "Starred places" collection |
+| Home, Work and other labeled places | Frequent places. Home and Work are set only if you haven't set them yet |
+
+Reviews, photos and Timeline aren't imported. Takeout only includes lists you created, not lists other people shared with you.
+
+### How places are found
+
+Google's list files give each place's name and a link, but no coordinates. Parchment matches each place to the same place on OpenStreetMap:
+
+- **Places with a position** (starred places and dropped pins) are matched to an OpenStreetMap place with the same name within 300 m. A place with no match keeps Google's position.
+- **Places with only a name** are matched to the closest OpenStreetMap place with exactly that name, near the other places in the same list. The review step tells you how many were found by name only, so you can check them afterwards. When the server's Google Maps integration is switched on, these are looked up through Google instead, and kept only when Google's place id matches.
+
+## Apple Maps
+
+Apple Maps has no export, so import one guide at a time:
+
+1. In Apple Maps, open a guide and share it, then copy the link.
+2. In Parchment, paste the link and press **Import**.
+
+The link carries the guide's places. The server looks each one up with Apple Maps, then matches it to OpenStreetMap the same way. Apple Maps import needs the server to have an Apple Maps key (see [Self-hosting](#self-hosting)).
+
+## Before you save
+
+The review step lists every list it found, how many places in each were found, and how many couldn't be. Untick lists you don't want, and choose whether the new collections are **Shareable** or **Private**. Private collections are end-to-end encrypted and need your recovery words on the device you import from.
+
+A list that already exists in your library (same name) gets the new places added to it instead of a second copy. A place you already saved in another collection is added to the new one rather than saved twice.
+
+## Places missing from the map
+
+After the import, Parchment lists the places it found a position for but couldn't match to anything on OpenStreetMap. Pick up to 20 to leave an [OpenStreetMap note](https://wiki.openstreetmap.org/wiki/Notes) asking mappers to add them.
+
+- Nothing is picked for you. Notes are public and show your OpenStreetMap username, so only pick places you're happy to say you know about.
+- You need to [connect your OpenStreetMap account](/docs/usage/integrations) first.
+- Places found by name only, dropped pins and Home or Work are never offered, since their position isn't certain or isn't a public place.
+- A place that someone already mapped, or already left a note about, is skipped.
+
+## Self-hosting
+
+Google Takeout import works without any setup. To allow Apple Maps guides, create a MapKit key with Maps Server API access in your Apple developer account and set:
+
+```bash
+APPLE_MAPS_TEAM_ID=
+APPLE_MAPS_KEY_ID=
+APPLE_MAPS_PRIVATE_KEY= # the .p8 file's contents; \n is allowed
+```
+
+Without them, the Apple Maps option tells people it isn't available on your server.
