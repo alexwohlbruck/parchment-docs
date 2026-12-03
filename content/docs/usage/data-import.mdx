@@ -35,7 +35,7 @@ Apple Maps has no export, so import one guide at a time:
 1. In Apple Maps, open a guide and share it, then copy the link.
 2. In Parchment, paste the link and press **Import**.
 
-The link carries the guide's places. The server looks each one up with Apple Maps, then matches it to OpenStreetMap the same way. Apple Maps import needs the server to have an Apple Maps key (see [Self-hosting](#self-hosting)).
+The server reads the guide's public page on Apple Maps for each place's name, position and address, then matches it to OpenStreetMap the same way.
 
 ## Before you save
 
@@ -51,15 +51,3 @@ After the import, Parchment lists the places it found a position for but couldn'
 - You need to [connect your OpenStreetMap account](/docs/usage/integrations) first.
 - Places found by name only, dropped pins and Home or Work are never offered, since their position isn't certain or isn't a public place.
 - A place that someone already mapped, or already left a note about, is skipped.
-
-## Self-hosting
-
-Google Takeout import works without any setup. To allow Apple Maps guides, create a MapKit key with Maps Server API access in your Apple developer account and set:
-
-```bash
-APPLE_MAPS_TEAM_ID=
-APPLE_MAPS_KEY_ID=
-APPLE_MAPS_PRIVATE_KEY= # the .p8 file's contents; \n is allowed
-```
-
-Without them, the Apple Maps option tells people it isn't available on your server.
