@@ -29,7 +29,7 @@ A temporal layer is a built-in layer group listed in `TEMPORAL_LAYERS`
 appearances that read the time. The time control appears whenever
 `activeTemporalLayerIds` returns at least one of them.
 
-The chosen time lives in `useMapTimeStore` (`web/src/stores/map-time.store.ts`).
+The chosen time lives in `useMapTimeStore` (`web/src/stores/map/map-time.store.ts`).
 Layers read it one of two ways:
 
 - From a store, by watching `useMapTimeStore().time`. The transit store does
