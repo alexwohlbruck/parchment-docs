@@ -60,7 +60,7 @@ curl -o parchment/docker-compose.yml https://raw.githubusercontent.com/alexwohlb
 curl -o parchment/.env.example https://raw.githubusercontent.com/alexwohlbruck/parchment/main/.env.example
 ```
 
-**2. Add Parchment variables to your root `.env`** (copy the ones you need from `parchment/.env.example`: database, `SERVER_ORIGIN`, `CLIENT_ORIGIN`, email).
+**2. Add Parchment variables to your root `.env`** (copy the ones you need from `parchment/.env.example`: database, `SERVER_ORIGIN`, `CLIENT_ORIGIN`, email). Set `SEED_EMAIL` to the address you'll sign in with: the first start makes it the admin, and refuses to start without it while the database has no users.
 
 **3. Include Parchment in your main compose file:**
 

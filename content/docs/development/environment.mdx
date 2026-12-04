@@ -40,7 +40,7 @@ Both are **required** — the server refuses to start without them.
 
 ## Email (optional)
 
-Used for sign-in verification codes and user invitations. Email is **optional** — if not configured, OTP codes are logged to the server console and invitation emails are skipped. See [Email Setup](/docs/deployment/email) for provider-specific instructions.
+Used for sign-in verification codes and user invitations. Email is **optional** — if not configured, invitation emails are skipped and, in development only, sign-in codes are logged to the server console. See [Email Setup](/docs/deployment/email) for provider-specific instructions.
 
 | Variable | Description | Default |
 |---|---|---|
@@ -50,6 +50,7 @@ Used for sign-in verification codes and user invitations. Email is **optional** 
 | `SMTP_USER` | SMTP username | — |
 | `SMTP_PASS` | SMTP password or API key | — |
 | `SMTP_FROM` | Sender address | `Parchment <noreply@parchment.app>` |
+| `SEED_EMAIL` | Email of the first admin, created when the database has no users. Required then | — |
 | `APP_TESTER_EMAIL` | Email used in automated tests | — |
 
 ## Documentation Site
