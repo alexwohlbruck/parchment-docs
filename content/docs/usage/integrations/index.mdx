@@ -50,12 +50,10 @@ Capabilities map Parchment features to integration providers. Multiple integrati
 | **Routing** | Turn-by-turn directions |
 | **Map Engine** | Base map tile rendering |
 | **Map Layer** | Overlay tile layers |
-| **Transit Data** | Public transit routes and stops |
 | **Street View** | Street-level imagery |
 | **Spatial Contains** | Find which areas contain a coordinate |
 | **Spatial Children** | List POIs inside a venue or area |
 | **Weather** | Current conditions and forecasts |
-| **Edit Map** | Create OSM notes, comment on notes, and submit map edits |
 | **Logging** | Telemetry and observability export |
 | **Reviews** | Writing place reviews, through [Mangrove](mangrove) |
 
@@ -109,7 +107,7 @@ Parchment has two types of integrations:
 | [Valhalla](integrations/valhalla) | Routing |
 | [Geoapify](integrations/geoapify) | Search Category, Autocomplete, Geocoding, Place Info, Routing |
 | [Mapillary](integrations/mapillary) | Map Layer, Street View |
-| [Transitland](integrations/transitland) | Map Layer, Transit Data, Place Info |
+| [Transitland](integrations/transitland) | Map Layer, Place Info |
 | [Overpass](integrations/overpass) | Search Category, Place Info |
 | [Wikidata](integrations/wikidata) | Place Info |
 | [OpenWeatherMap](integrations/openweathermap) | Weather |
@@ -123,7 +121,7 @@ Some integrations require a corresponding system integration to be configured fi
 
 | Integration | Capabilities | Encryption | Requires |
 |---|---|---|---|
-| [OpenStreetMap Account](integrations/openstreetmap-account) | Edit Map | Server-stored | OpenStreetMap (system) |
+| [OpenStreetMap Account](integrations/openstreetmap-account) | None | Server-stored | OpenStreetMap (system) |
 | [Dawarich](integrations/dawarich) | *(plumbing only — no capabilities yet)* | End-to-end | Identity setup |
 | [OpenRouter](integrations/openrouter) | Language Model | Server-stored | — |
 
