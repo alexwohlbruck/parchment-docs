@@ -95,9 +95,9 @@ Required GitHub secrets: `APPLE_CERTIFICATE_BASE64`, `APPLE_CERTIFICATE_PASSWORD
 
 ## Database Management
 
-The database is initialized with PostGIS, spatial indexes, required permissions/roles, and a default admin user.
+The database is initialized with PostGIS, spatial indexes, and the required permissions and roles. On an empty database the seed also creates the first admin from `SEED_EMAIL` (plus optional `SEED_FIRST_NAME`, `SEED_LAST_NAME` and `SEED_PICTURE`), and fails until one is set.
 
-To seed with a custom user:
+Or pass the admin as arguments:
 
 ```bash
 docker exec parchment-server bun run seed:dev "FirstName" "LastName" "email@example.com" "https://example.com/picture.jpg"
