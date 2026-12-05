@@ -43,7 +43,7 @@ Apps you signed in to show up under **Settings → Connections → Connected app
 | `places:read` | Search places and see their details | `find_places`, `find_categories`, `browse_category`, `get_place`, `locate`, `what_is_here`, `places_within_reach`, `search_along_route`, `find_place_on_web` |
 | `trips:read` | Directions, transit departures and bike share | `plan_trip`, `travel_times`, `transit_trips`, `transit_departures`, `transit_line`, `bikeshare_nearby` |
 | `weather:read` | Weather, air quality and wildfires | `weather`, `wildfires` |
-| `library:read` | Your saved places, collections, routes, canvases and vehicles | `saved_places`, `my_collections`, `my_routes`, `my_canvases`, `my_vehicles` |
+| `library:read` | Your saved places, collections, routes, canvases and vehicles | `saved_places`, `my_collections`, `collection_places`, `my_routes`, `my_canvases`, `get_canvas`, `my_vehicles` |
 | `library:write` | Save places, and build, share and archive routes and canvases | `save_place`, `create_route`, `edit_route`, `create_canvas`, `share_canvas`, `archive` |
 
 `tools/list` shows only the tools a token's scopes cover. Calling any other tool answers `403` with `WWW-Authenticate: Bearer error="insufficient_scope", scope="<the scope it needs>"`, so the client knows what to ask for. The same scopes limit the token on the [REST API](/docs/api). A scoped token can never manage tokens, sessions or your account.
@@ -136,15 +136,17 @@ Any other client that speaks Streamable HTTP works the same way.
 | `bikeshare_nearby` | Bike share stations around `near` | Live counts of bikes, e-bikes and free docks, nearest first |
 | `weather` | Conditions at `at` | Temperature, wind, air quality, and whether rain is due in the next few hours |
 | `wildfires` | Fires and smoke within `radius_km` of `near` (default 100) | Named fires nearest first with acres, containment and start date (US only), satellite detections from the last 2 days, and smoke overhead (North America) |
-| `saved_places` | Your saved places outside private collections, filtered by `query` | Names, addresses and coordinates |
+| `saved_places` | All your saved places outside private collections, filtered by `query`, 100 at a time (`offset`) | Names, addresses, coordinates and the collections each is in |
 | `my_vehicles` | Your cars, bikes and scooters | Where each was last parked |
-| `my_collections` | Your collections that saved places can join, without private ones | Each collection's id, its name when it isn't encrypted, how many places it holds and a few of them |
+| `my_collections` | Every collection you can read: your own, archived ones and ones shared with you, without private ones | Each collection's id, its name when it isn't encrypted, how many places it holds and a few of them, who shared it, and whether `save_place` can add to it |
+| `collection_places` | Every place in one collection, 100 at a time (`offset`) | Names, addresses and coordinates |
 | `save_place` | Save a place a tool returned to a collection (`collection_id`, or your first one), optionally under a new `name`. A place already saved is added to the collection, not saved twice. Needs library access | The saved name and collection |
 | `create_route` | Build a route through `points` in order, as the route builder snaps one, by `cycling`, `walking` or `driving`, and save it to Routes in your library. `loop` returns to the start. Needs library access (Basic or Premium) | The route's id, distance, minutes and climb |
 | `edit_route` | Change a route you can read: new `points` re-route it, a new `mode` re-snaps it, or just a new `name`. Needs library access | The route's id, name, distance, minutes and climb |
-| `my_routes` | Your saved routes | Each route's id, name, mode, distance, minutes and climb |
+| `my_routes` | Your saved routes, and archived ones with `archived` | Each route's id, name, mode, distance, minutes, climb and stops |
 | `create_canvas` | Save a canvas to your library with saved routes (`route_ids`), points in named `layers`, and `areas` shading how far a travel time reaches from a point. Points can be place ids, saved places like `home`, or coordinates. Needs library access (Basic or Premium) | The new canvas's id, name and layer count |
-| `my_canvases` | Your canvases, without private ones | Each canvas's id, name, layer count and whether it has a link |
+| `my_canvases` | Your canvases without private ones, and archived ones with `archived` | Each canvas's id, name, layer count and whether it has a link |
+| `get_canvas` | What is on one canvas | Its layers (collections, routes, imported data) and what is drawn on it: pins, lines, shapes and travel-time areas |
 | `share_canvas` | A public link to a canvas that anyone can open. Private canvases can't have one. Needs library access | The link |
 | `archive` | File a route or canvas away, or bring it back with `restore`. Nothing is deleted. Needs library access | Whether it is now archived |
 
