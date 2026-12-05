@@ -62,12 +62,21 @@ _openapi:
           nothing closer matches. Exact-name cities and towns are listed first.
 
 
-          With `autocomplete=true` the response also carries `intent`: `lookup`
-          for a name or address, `browse` for a category with filters category
-          search can apply exactly (`category`, `attributes`, `tags` and
-          `openNow`, e.g. "cafes with outdoor seating open now"), or `ask` for a
-          query that needs judgement, such as "quiet cafe for a date" or a
-          question.
+          A full search (`autocomplete=false`) carries `match` when the query
+          clearly means one result: a typed coordinate, the category it names (a
+          category scoring 0.8 or more), a brand named exactly what was typed,
+          the nearest address with the typed house number and street, or a
+          top-ranked place or transit line whose name holds every typed word and
+          that no other place nearby shares. Clients open it directly instead of
+          listing results.
+
+
+          Every response also carries `intent`: `lookup` for a name or address,
+          `browse` for a category with filters category search can apply exactly
+          (`category`, `attributes`, `tags`, `openNow`, `openUntil` and
+          `openAt`, e.g. "cafes with outdoor seating open now", "cafes open
+          until 10pm" or "bakeries open at 6am"), or `ask` for a query that
+          needs judgement, such as "quiet cafe for a date" or a question.
         heading: search-for-places
       - content: >-
           Finds places within a corridor around the route still ahead (250 m

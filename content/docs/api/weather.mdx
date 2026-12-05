@@ -2,9 +2,16 @@
 title: Weather
 full: true
 _openapi:
-  toc: []
+  method: GET
+  route: /weather/
+  toc:
+    - depth: 2
+      title: Current weather and air quality at a point
+      url: '#current-weather-and-air-quality-at-a-point'
   structuredData:
-    headings: []
+    headings:
+      - content: Current weather and air quality at a point
+        id: current-weather-and-air-quality-at-a-point
     contents: []
 ---
 
@@ -12,4 +19,4 @@ _openapi:
 
 Weather data
 
-<APIPage document={"openapi.json"} operations={[]} webhooks={[]} hasHead={true} />
+<APIPage document={"openapi.json"} operations={[{"path":"/weather/","method":"get"}]} webhooks={[]} hasHead={true} />

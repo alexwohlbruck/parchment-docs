@@ -49,16 +49,19 @@ _openapi:
           Streams Server-Sent Events while a language model searches Parchment's
           place data. `step` events report each search as it runs (`running`,
           then `done` or `failed`); `reach` carries a travel-time polygon when
-          the question implies one; `answer` carries a short text and the cited
-          places, every one of which came from a search; `error` and then `done`
-          close the stream. `history` holds earlier turns of the same
-          conversation, oldest first. `here` and `places` give the model names
-          ("here", "home") it can route between; their coordinates go to tools,
-          never into the prompt. A `trip` event carries the trip the answer
-          recommends, for opening in Directions; `route` and `canvas` events
-          name a route or canvas saved to the user's library. Every question
-          counts toward the user's monthly usage; on the system key, a used-up
-          allowance returns 429 with `reason: quota-exceeded` and `resetsAt`.
+          the question implies one; `draft` carries a place a web lookup is
+          still reading, keyed by lookup, with no `geometry` until its address
+          is placed, or `null` when that page fell through; `answer` carries a
+          short text and the cited places, every one of which came from a
+          search; `error` and then `done` close the stream. `history` holds
+          earlier turns of the same conversation, oldest first. `here` and
+          `places` give the model names ("here", "home") it can route between;
+          their coordinates go to tools, never into the prompt. A `trip` event
+          carries the trip the answer recommends, for opening in Directions;
+          `route` and `canvas` events name a route or canvas saved to the user's
+          library. Every question counts toward the user's monthly usage; on the
+          system key, a used-up allowance returns 429 with `reason:
+          quota-exceeded` and `resetsAt`.
         heading: answer-a-question-about-places
       - content: >-
           The MCP server is stateless and sends no server-initiated messages, so
@@ -75,9 +78,13 @@ _openapi:
           supports `initialize`, `ping`, `tools/list` and `tools/call`.
           Notifications are acknowledged with 202. Needs a signed-in user with
           the `premium:ask` permission and Ask turned on in their settings, by
-          session cookie or `Authorization: Bearer <session token>`. Tool
-          results are JSON text; a failed search returns `isError: true` with
-          the reason.
+          session cookie, `Authorization: Bearer <session token>`, or a scoped
+          token: a personal access token from Settings or an OAuth access token
+          (see `/.well-known/oauth-protected-resource/mcp`). A scoped token
+          lists and calls only the tools its scopes cover, and a call outside
+          them answers 403 with `WWW-Authenticate: Bearer
+          error="insufficient_scope"`. Tool results are JSON text; a failed
+          search returns `isError: true` with the reason.
         heading: model-context-protocol-endpoint
       - content: The MCP server keeps no sessions, so this always answers 405.
         heading: end-an-mcp-session-not-offered
