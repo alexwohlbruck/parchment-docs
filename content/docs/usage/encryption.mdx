@@ -63,6 +63,10 @@ The server stores these but cannot read them.
 
 Each item is sealed with AES-256-GCM and tied to your account and to the record it belongs to, so the server cannot swap one encrypted item for another without your device noticing.
 
+### What stays on this device
+
+To work offline, Parchment keeps a copy of your routes, canvases, recent searches and places, and changes waiting to sync. That copy is kept encrypted. In a browser it is sealed with a key made on this device for your account, which never leaves it. Signing out deletes that key, so the copy can't be read again, and removes the rest of your account's data from the device. Your theme, map settings and server choice stay.
+
 ## What the server can read
 
 Shareable collections, canvases and routes are stored readable, because that is what lets them have a public link and be searched on the server. **A new collection is shareable unless you make it private.** You can switch either way at any time from the item's privacy setting; making something private encrypts it on your device and removes its public link.
