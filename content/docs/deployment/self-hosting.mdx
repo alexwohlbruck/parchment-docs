@@ -78,6 +78,8 @@ docker compose up -d
 
 Parchment will start with the rest of your services. Ensure `SERVER_ORIGIN` and `CLIENT_ORIGIN` match how you reach the API and frontend (e.g. through your reverse proxy).
 
+To use passkeys in your own build of the Android app, set `ANDROID_SIGNING_CERT_SHA256` to the app's signing certificate fingerprint (comma-separated for several) and list it in `assetlinks.json`. See [Native apps](/development/native-apps#passkeys).
+
 ### Attaching to a reverse-proxy network
 
 If your proxy runs on a custom Docker network, attach the Parchment services with an override file in the **Parchment directory** (where `parchment/docker-compose.yml` lives). Create `parchment/docker-compose.override.yml`:

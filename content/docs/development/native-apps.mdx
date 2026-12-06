@@ -1,0 +1,87 @@
+---
+title: Native apps
+description: The SwiftUI iOS app and the Compose Android app, the MapLibre Native fork they draw the map with, and how to run and compare them with the web.
+---
+
+The native apps are in progress and will replace the [Tauri apps](/development/mobile-desktop) on phones. They clone the web app feature by feature, one feature at a time on both platforms:
+
+| | iOS | Android |
+|---|---|---|
+| Code | `ios/` | `android/` |
+| UI | SwiftUI, iOS 26, Liquid Glass, Apple's Human Interface Guidelines | Jetpack Compose, Material 3 Expressive |
+| Minimum OS | iOS 26 | Android 12 (API 31) |
+| Map engine | MapLibre Native fork, Metal | MapLibre Native fork, OpenGL ES |
+
+The two apps share no code. Logic is written twice, and each app's folders mirror the web's modules (`components/`, `views/`, `stores/`, `services/`, `lib/`), so a feature lives in the same place on all three.
+
+## How features are cloned
+
+Each feature has a spec in `docs/native/features/` in the main repository. It describes the feature's behaviour, the web files it comes from, acceptance checks and the screenshots to take. `docs/native/parity.md` lists each feature's status. Both apps implement the same spec, and a difference between them is written into that spec's *Platform differences* section, not left in the code.
+
+## Running a preview
+
+Each app has a script that builds incrementally, installs and launches the app, and can take a screenshot:
+
+```bash
+ios/scripts/preview.sh --appearance dark --screenshot /tmp/ios.png
+android/scripts/preview.sh --headless --appearance dark --screenshot /tmp/android.png
+```
+
+- **iOS** builds with XcodeGen (`ios/project.yml`) into the iPhone 17 Pro simulator.
+- **Android** uses the `Medium_Phone_API_35` emulator. `--headless` boots it without a window.
+- **Common flags:**
+  - `--url <path>` opens any web path, such as `/place/node/1`.
+  - `--camera lat,lng,zoom[,bearing,pitch]` opens the map at that camera.
+  - `--server <url>` picks the backend, like the web's server switch.
+  - `--session-token <token>` signs in with an existing session.
+- Debug builds have more flags for opening a given screen or sheet. Each script lists them in its header.
+
+To sign in as the admin account against your local server, use the token from `bun run dev:sign-in` in `server/`.
+
+## Passkeys
+
+Passkeys on both apps need the app to be associated with the web origin:
+
+- **iOS:** `web/public/.well-known/apple-app-site-association` lists the app under `webcredentials`.
+- **Android:** `web/public/.well-known/assetlinks.json` lists the app's signing certificate fingerprint. The server must also accept the app as an origin, so set `ANDROID_SIGNING_CERT_SHA256` to that fingerprint (comma-separated for several). The server adds an `android:apk-key-hash:` origin for each one.
+
+## Map styles
+
+The apps draw the same styles as the web. `bun run export:styles` in `web/` writes them to `web/public/styles/v1/`, and the Netlify build runs it, so the apps fetch them from the web origin. The output includes:
+
+- every style variant, with `{{tiles}}` and `{{assets}}` placeholders that the apps fill in
+- sprites and glyphs
+- `layer-groups.json`, `controls.json` (3D buildings, terrain, bridge decks and tunnels, layer appearances) and `overlays.json` (the built-in layers)
+
+`bun run export:styles --check` validates every variant against MapLibre Native's style spec.
+
+## Icons and colours
+
+`bun scripts/export-native-assets.ts` (repository root) copies the web's icon packs and colours into both apps:
+
+- Lucide as its font, plus a table of every icon name the web accepts
+- Maki as vector assets
+- the colour ramps and each accent's interface colours
+
+Re-run it after updating Lucide or Maki, or after changing `palette.ts` or `themes.css`. Don't edit its output by hand.
+
+## The MapLibre Native fork
+
+The web draws its map with a MapLibre GL JS fork. The apps use a fork of MapLibre Native, [`alexwohlbruck/maplibre-native`](https://github.com/alexwohlbruck/maplibre-native), branch `parchment/main`, so the map looks the same on all three. Every feature of the web fork is ported into it from the web fork's `FORK.md`. The native fork's own `FORK.md` records each port's status and how it differs.
+
+To build it, from the fork:
+
+```bash
+scripts/parchment/build-ios.sh       # MapLibre.xcframework (Metal) into dist-parchment/ios
+scripts/parchment/build-android.sh   # AAR (OpenGL ES) into a local Maven repository in dist-parchment/android
+```
+
+- Both apps link these local builds. The iOS preview script rebuilds the app when the framework changes.
+- `--release` builds every architecture with link-time optimisation.
+- Each build that passes is tagged `ios-v<upstream>-transit.N-terrain.M` and `android-v<upstream>-transit.N-terrain.M`.
+
+Parity is checked with render tests:
+
+- The web fork's tests and reference images are ported into the native render test suite, which must pass on the macOS Metal runner.
+- Where the web has no test, `scripts/parchment/render-web-reference.mjs` makes the reference image by running the web's own code in headless Chromium.
+- `scripts/parchment/check-glsl-ubo.mjs` checks that the OpenGL shaders' uniform blocks match. The Android build runs it first.
