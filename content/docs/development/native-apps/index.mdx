@@ -37,7 +37,7 @@ A feature may be **native only** when the web platform can't do it at all, such 
 - **Density follows the web.** Compact lists use the platform's minimum touch target as their row height, 44 pt on iOS and 48 dp on Android, not Material's taller list defaults. Icon sizes come from the web's `ItemIcon` sizes.
 - **Motion shows where the user went.** Real navigation transitions, never a crossfade between screens: the system push and zoom transitions on iOS; shared axis, container transforms and predictive back on Android. Reduce Motion falls back to fades.
 - **Every Android colour comes from the theme**, so the Wallpaper accent (Material You) tints every surface. Only data colours (categories, transit lines, layers) and map content are literal.
-- **No explainer dialogs.** No priming sheets before a permission, and no one-time "how this works" notices. The app asks for the system permission at the moment it's needed, and degrades quietly with an inline row if it's denied. The one exception is Google Play's required disclosure before Android asks for background location.
+- **No explainer dialogs.** No priming sheets before a permission, and no one-time "how this works" notices. The app asks for the system permission at the moment it's needed, and degrades quietly with an inline row if it's denied. The one exception is Google Play's required disclosure before Android asks for background location: a title, one line and Continue. iOS shows its system prompt directly.
 - **Settings stay in the app**, never in the iOS Settings app.
 
 The motion and colour rules are spec `00c-motion-and-color.md`.
@@ -61,7 +61,7 @@ The apps store the user's data the way the web does, with a store, service and r
 |---|---|---|
 | Account database: library rows, friends, the mutation queue, sealed mirrors | GRDB, `Application Support/accounts/<accountId>/account.sqlite` | Room, `databases/account-<accountId>.db` |
 | Device database: public caches per server | GRDB, `Application Support/device.sqlite` | Room, `databases/device.db` |
-| Settings, server list, device id | `UserDefaults`, under the web's keys | DataStore, under the web's keys |
+| Device prefs: settings, server list, device id | `UserDefaults`, under the web's keys | DataStore, under the web's keys |
 | Secrets: session tokens, identity seed, vault keys | Keychain, this device only, after first unlock | Keystore-wrapped AES-GCM in private preferences |
 
 - **One schema.** Both databases share one SQL schema and hand-written migrations, with the same version numbers on both platforms.

@@ -34,7 +34,7 @@ scripts/parchment/build-android.sh   # AAR (OpenGL ES) into a local Maven reposi
 - **`--release`** builds every architecture with link-time optimisation, as a release ships.
 - `dist-parchment/` is git-ignored. The apps link it directly (see [Building and running](/development/native-apps/building#requirements)), and the iOS preview script picks up a changed framework on its next run.
 
-For a release, the iOS framework is published as `MapLibre.xcframework.zip` on a GitHub release of the fork, and the Android library to a Maven repository on GitHub Packages.
+Nothing is published yet: both apps build against the local `dist-parchment/` output. iOS links the xcframework by relative path from `ios/project.yml` (no Swift package), and Android reads the local Maven repository named in `android/settings.gradle.kts`.
 
 ## Tags
 
