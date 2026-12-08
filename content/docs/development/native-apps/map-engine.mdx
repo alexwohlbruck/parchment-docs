@@ -1,0 +1,69 @@
+---
+title: Map engine
+description: The MapLibre Native fork the iOS and Android apps draw the map with, what it adds, and how it's built, tagged and checked against the web.
+---
+
+The web draws its map with a fork of MapLibre GL JS. The apps use a fork of MapLibre Native, [`alexwohlbruck/maplibre-native`](https://github.com/alexwohlbruck/maplibre-native), branch `parchment/main`, so the map looks the same on all three. One engine serves both apps, with every shader written twice: Metal on iOS and OpenGL ES on Android.
+
+The web fork's `FORK.md` is the specification: each feature is ported from the behaviour documented there (formulas, constants, render pass order and defaults), not from GL JS's code structure. The native fork's own [`FORK.md`](https://github.com/alexwohlbruck/maplibre-native/blob/parchment/main/FORK.md) records each port's status, the shaders and buffers it touches, how it differs from GL JS, and the calls the apps must make. It's the detailed reference; this page only summarises it.
+
+## What the fork adds
+
+- **Upstream's unreleased 3D terrain and globe**, merged ahead of a MapLibre Native release, with the camera clamped to the ground as GL JS does.
+- **The web fork's style extensions:** variable and eased `line-offset` for transit lines, line and symbol elevation profiles, line occlusion opacity, horizon fade, terrain haze, decal icons and tile fade-in.
+- **Label placement matched to GL JS:** tile order, line-label collision along the offset path, and GL JS's perspective cut-off and tile cover.
+- **Hiding without a style reload:** muted layers, symbol clipping and isolated collision layers.
+- **Plan view:** a settable field of view and clip distances.
+- **Shading:** sun shadows, ground occlusion, lamplight and terrain relief shading.
+- **The web's app-side 3D layers, ported into the engine as shared C++ layers:** bridge decks and tunnel cuts, with terrain carving; 3D objects (street furniture, trees, fences, power lines, sports props); 3D landmarks; the guidance vehicle puck; and the globe sky.
+- **Performance and power:** frame pacing for a frame-rate cap (`setMaximumFps` on Android), `renderQuality` tiers (high, balanced, battery), and GPU frame and pass timings in the frame stats on OpenGL ES.
+- **Source queries in an area**, so the apps can read features such as painted lane arrows near a route without converting a whole source.
+
+## Building
+
+From the fork's checkout, next to the Parchment repository:
+
+```bash
+scripts/parchment/build-ios.sh       # MapLibre.xcframework (Metal) into dist-parchment/ios
+scripts/parchment/build-android.sh   # AAR (OpenGL ES) into a local Maven repository in dist-parchment/android/maven
+```
+
+- **Requirements:** Xcode and `bazelisk` for iOS. For Android, the Android SDK (Gradle fetches the NDK), Android Studio's JDK, and `brew install ninja ccache`.
+- **Incremental:** Bazel and Gradle keep their caches, so a rebuild compiles only what changed. A cold build takes about 20 minutes per platform.
+- **Development builds** are optimised but skip link-time optimisation, for fast rebuilds: arm64 device and simulator slices on iOS, arm64-v8a on Android, published as `org.maplibre.gl:android-sdk-opengl:<version>-parchment.dev`.
+- **`--release`** builds every architecture with link-time optimisation, as a release ships.
+- `dist-parchment/` is git-ignored. The apps link it directly (see [Building and running](/development/native-apps/building#requirements)), and the iOS preview script picks up a changed framework on its next run.
+
+For a release, the iOS framework is published as `MapLibre.xcframework.zip` on a GitHub release of the fork, and the Android library to a Maven repository on GitHub Packages.
+
+## Tags
+
+Tags mirror the web fork's `v<upstream>-transit.N-terrain.M`, with upstream's platform prefixes, both cut from the same commit:
+
+```
+ios-v7.1.0-transit.1-terrain.36
+android-v13.8.0-transit.1-terrain.36
+```
+
+Each fork release bumps the last number. After an upstream sync, numbering restarts at `-transit.1-terrain.1` on the new upstream versions. Specs and the parity table refer to engine versions by this suffix (`…-terrain.36`).
+
+## Keeping in step
+
+- **Merge, never rebase**, because published tags point into the fork's history.
+- Until upstream releases terrain, the fork merges `upstream/feature/terrain-3d` as it moves; after that, upstream's release tags. Newer globe release tags are merged as they appear.
+- Where both sides changed the same code, prefer upstream's fix, then re-run the fork's style parser and terrain render tests and update `FORK.md` wherever a feature had to be reworked.
+
+## Checking parity
+
+Render tests are the parity check:
+
+- The web fork's render tests and reference images are ported into the native render test suite, and must pass on the macOS Metal runner. A per-test tolerance is allowed where anti-aliasing differs, but a reference image is never replaced with a native render.
+- The same tests run against OpenGL ES on the Mac through ANGLE, so the Android renderer is checked without a device.
+- Where the web has no test, `scripts/parchment/render-web-reference.mjs` renders the reference image by running the web's own code in headless Chromium.
+- `scripts/parchment/check-glsl-ubo.mjs` checks that the OpenGL shaders' uniform blocks match. The Android build runs it first.
+
+After each engine release, the basemap screenshots are taken again on both apps and compared with the web.
+
+## Work still open
+
+The fork's feature table lists what's not ported yet. The main gaps are drape beneath, the terrain worker and elevation range cache, and most of the web fork's performance items. `docs/native/features/04-basemap-engine.md` tracks the porting steps, and `docs/native/features/perf.md` lists the engine work blocking the frame-rate target.
