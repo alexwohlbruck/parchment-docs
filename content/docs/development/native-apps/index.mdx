@@ -1,0 +1,88 @@
+---
+title: Overview
+description: The SwiftUI iOS app and the Compose Android app, how they are built from the web app, and the rules both follow.
+---
+
+The native apps are in progress and will replace the [Tauri apps](/development/mobile-desktop) on phones. They clone the web app feature by feature, building each feature on both platforms at once:
+
+| | iOS | Android |
+|---|---|---|
+| Code | `ios/` | `android/` |
+| Language and UI | Swift 6, SwiftUI, Liquid Glass, Apple's Human Interface Guidelines | Kotlin, Jetpack Compose, Material 3 Expressive |
+| Minimum OS | iOS 26 | Android 12 (API 31), compiled against SDK 37.1, targeting 36 |
+| Map engine | [MapLibre Native fork](/development/native-apps/map-engine), Metal | The same fork, OpenGL ES |
+| Local data | SQLite through GRDB, Keychain | SQLite through Room, Keystore |
+
+The two apps share no code. Logic is written twice, and each app's folders mirror the web's modules (`components/`, `views/`, `stores/`, `services/`, `lib/`, `types/`, `router/`), so a feature lives in the same place on all three. Dependencies point the same way as on the web: `views → components → stores → services → lib`. Only `components/map/MapCanvas` imports MapLibre; the rest of each app reaches the map through its map store.
+
+- [Building and running](/development/native-apps/building) covers the preview scripts, profile builds, string export and passkeys.
+- [Map engine](/development/native-apps/map-engine) covers the MapLibre Native fork.
+- [Feature status](/development/native-apps/status) lists every feature's spec and where each app stands.
+
+## Specs and parity
+
+Each feature has one spec in `docs/native/features/` in the main repository, written from the web code. It lists the states and behaviour, exact copy, the API calls, the web files it clones, acceptance checks, and the screenshots to take under the same names on both platforms. `docs/native/parity.md` tracks each feature's status. Both apps build from the same spec, and any difference between them is written into the spec's *Platform differences* section, not left in the code.
+
+A feature is finished in three steps:
+
+1. **Both builds pass the spec's acceptance checks.**
+2. **Design pass.** Screenshot every screen and state (light, dark, loading, empty, error), compare each with Apple Maps on iOS or Google Maps on Android, fix spacing, sizes and alignment, then shoot again.
+3. **Parity review.** The two sets of screenshots are compared side by side before merging.
+
+A feature may be **native only** when the web platform can't do it at all, such as background location recording, Live Activities, widgets and share targets. It still ships on both apps together, with strings from the web's i18n files.
+
+## Design rules
+
+- **Clone behaviour, not the web's look.** Screens are presented the way the platform's own apps do: system typography, buttons, lists and sheets. The web's custom chips, tiles and display fonts aren't copied where the platform has an idiom for the same thing.
+- **Density follows the web.** Compact lists use the platform's minimum touch target as their row height, 44 pt on iOS and 48 dp on Android, not Material's taller list defaults. Icon sizes come from the web's `ItemIcon` sizes.
+- **Motion shows where the user went.** Real navigation transitions, never a crossfade between screens: the system push and zoom transitions on iOS; shared axis, container transforms and predictive back on Android. Reduce Motion falls back to fades.
+- **Every Android colour comes from the theme**, so the Wallpaper accent (Material You) tints every surface. Only data colours (categories, transit lines, layers) and map content are literal.
+- **No explainer dialogs.** No priming sheets before a permission, and no one-time "how this works" notices. The app asks for the system permission at the moment it's needed, and degrades quietly with an inline row if it's denied. The one exception is Google Play's required disclosure before Android asks for background location.
+- **Settings stay in the app**, never in the iOS Settings app.
+
+The motion and colour rules are spec `00c-motion-and-color.md`.
+
+## Strings
+
+The web's i18n files (`web/src/lib/i18n/<locale>.json`) are the only source of user-visible text for all three apps. A string only the apps use is still added there. The platform files are generated and never edited by hand:
+
+| | Output | Key format |
+|---|---|---|
+| iOS | `ios/Parchment/Localizable.xcstrings`, and `CFBundleLocalizations` in `project.yml` | the web's dotted key |
+| Android | `res/values/strings.xml`, `values-<lang>/strings.xml` and `res/xml/locales_config.xml` | the key with `.` replaced by `__` |
+
+Messages keep the web's vue-i18n format, `{name}` placeholders and `a | b` plurals. Each app has one `t(key, args, count?)` formatter ported from vue-i18n, tested against the shared cases in `scripts/native/i18n-cases.json`. Strings without arguments can use `Text("key")` on iOS and `stringResource` on Android. Each app declares exactly the locales the web ships. See [exporting strings](/development/native-apps/building#strings-icons-and-styles) for the commands.
+
+## Data layer and realtime
+
+The apps store the user's data the way the web does, with a store, service and repository per entity. A repository owns one table; the entity's service owns its API and crypto calls and writes through the repository.
+
+| What | iOS | Android |
+|---|---|---|
+| Account database: library rows, friends, the mutation queue, sealed mirrors | GRDB, `Application Support/accounts/<accountId>/account.sqlite` | Room, `databases/account-<accountId>.db` |
+| Device database: public caches per server | GRDB, `Application Support/device.sqlite` | Room, `databases/device.db` |
+| Settings, server list, device id | `UserDefaults`, under the web's keys | DataStore, under the web's keys |
+| Secrets: session tokens, identity seed, vault keys | Keychain, this device only, after first unlock | Keystore-wrapped AES-GCM in private preferences |
+
+- **One schema.** Both databases share one SQL schema and hand-written migrations, with the same version numbers on both platforms.
+- **Local vault.** Decrypted end-to-end encrypted data reaches the disk only sealed by the vault, with the same envelope the web uses. Its key is deleted at sign-out, so every sealed row becomes unreadable at once.
+- **Account lifecycle.** Sign-out, a 401, a server switch and an account switch each close the account's database, disconnect the socket and wipe what the web wipes. Backups exclude the databases and secrets.
+- **Writes** are server first, optimistic, or queued, using a port of the web's mutation queue and its offline ids.
+- **Realtime.** The apps mint a one-time ticket (`POST /realtime/ticket`) and open `wss://<server>/realtime?ticket=…`, with the web's backoff (500 ms doubling to 30 s, with jitter) and event catalogue. The socket is suspended 20 seconds after the app goes to the background and resumes, with catch-up, when it returns. There is no background push.
+
+`bun scripts/native/realtime-fixture.ts` runs a local fixture server that mints tickets, proxies everything else to your server, and can emit events, drop sockets or end sessions on request, for testing realtime in the apps. The data layer spec is `13a-data-layer.md`.
+
+## Performance
+
+The map must hold **60–120 fps with 3D on** on recent iPhones and Android phones such as the Pixel 8 Pro: a frame within 16.7 ms, or 8.3 ms on a 120 Hz screen. The engine should be fast enough to exceed that uncapped, and the app then caps the frame rate to save power:
+
+| State | Frame cap |
+|---|---|
+| Finger on the map, or a camera flight | the display's rate |
+| Guidance following | 60 |
+| Still camera with the puck, vehicles or landmarks animating | 60 |
+| Battery saver or Low Power Mode | 30, or 60 during a gesture |
+
+A still map draws no frames. Each app also sets the engine's render quality: battery in Low Power Mode or battery saver, balanced on devices with less than about 6 GB of memory or older chips, and high otherwise. Quality tiers aren't used to reach the target on flagship phones.
+
+Performance is measured on a real device in a release-like build, not a debug build or the emulator. `docs/native/features/perf.md` has the method, the measurements and the engine work still blocking the target. See [profile builds](/development/native-apps/building#profile-builds-and-frame-stats) for how to measure.
