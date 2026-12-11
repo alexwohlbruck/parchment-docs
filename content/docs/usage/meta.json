@@ -6,8 +6,10 @@
     "navigation",
     "globe",
     "map-styles",
+    "custom-layers",
     "satellite-imagery",
     "measuring",
+    "route-builder",
     "command-palette",
     "offline-maps",
     "reservations",
@@ -21,6 +23,7 @@
     "data-export",
     "web-places",
     "mcp",
+    "openstreetmap-edits",
     "integrations"
   ]
 }
