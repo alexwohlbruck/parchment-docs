@@ -10,6 +10,9 @@ _openapi:
       title: Get Friends Invitations
       url: '#get-friends-invitations'
     - depth: 2
+      title: Get Friends Resolve By Handle
+      url: '#get-friends-resolve-by-handle'
+    - depth: 2
       title: Post Friends Invite
       url: '#post-friends-invite'
     - depth: 2
@@ -25,9 +28,6 @@ _openapi:
       title: Delete Friends By Handle
       url: '#delete-friends-by-handle'
     - depth: 2
-      title: Get Friends Resolve By Handle
-      url: '#get-friends-resolve-by-handle'
-    - depth: 2
       title: Post Friends Sync keys
       url: '#post-friends-sync-keys'
   structuredData:
@@ -36,6 +36,8 @@ _openapi:
         id: get-friends
       - content: Get Friends Invitations
         id: get-friends-invitations
+      - content: Get Friends Resolve By Handle
+        id: get-friends-resolve-by-handle
       - content: Post Friends Invite
         id: post-friends-invite
       - content: Post Friends Invitations By Id Accept
@@ -46,8 +48,6 @@ _openapi:
         id: delete-friends-invitations-by-id
       - content: Delete Friends By Handle
         id: delete-friends-by-handle
-      - content: Get Friends Resolve By Handle
-        id: get-friends-resolve-by-handle
       - content: Post Friends Sync keys
         id: post-friends-sync-keys
     contents:
@@ -55,6 +55,8 @@ _openapi:
         heading: get-friends
       - content: Get pending friend invitations
         heading: get-friends-invitations
+      - content: Resolve a handle to user info (local or remote)
+        heading: get-friends-resolve-by-handle
       - content: >-
           Send a friend invitation to a user (local or remote). Remote
           invitations need the nonce and timestamp the client signed into its v2
@@ -75,8 +77,6 @@ _openapi:
           RELATIONSHIP_REVOKE envelope; without it, or if delivery fails, the
           revocation is queued for retry.
         heading: delete-friends-by-handle
-      - content: Resolve a handle to user info (local or remote)
-        heading: get-friends-resolve-by-handle
       - content: Sync friend public keys and profile from their servers
         heading: post-friends-sync-keys
 ---
@@ -85,4 +85,4 @@ _openapi:
 
 Friends and social features
 
-<APIPage document={"openapi.json"} operations={[{"path":"/friends/","method":"get"},{"path":"/friends/invitations","method":"get"},{"path":"/friends/invite","method":"post"},{"path":"/friends/invitations/{id}/accept","method":"post"},{"path":"/friends/invitations/{id}/reject","method":"post"},{"path":"/friends/invitations/{id}","method":"delete"},{"path":"/friends/{handle}","method":"delete"},{"path":"/friends/resolve/{handle}","method":"get"},{"path":"/friends/sync-keys","method":"post"}]} webhooks={[]} hasHead={true} />
+<APIPage document={"openapi.json"} operations={[{"path":"/friends/","method":"get"},{"path":"/friends/invitations","method":"get"},{"path":"/friends/resolve/{handle}","method":"get"},{"path":"/friends/invite","method":"post"},{"path":"/friends/invitations/{id}/accept","method":"post"},{"path":"/friends/invitations/{id}/reject","method":"post"},{"path":"/friends/invitations/{id}","method":"delete"},{"path":"/friends/{handle}","method":"delete"},{"path":"/friends/sync-keys","method":"post"}]} webhooks={[]} hasHead={true} />
