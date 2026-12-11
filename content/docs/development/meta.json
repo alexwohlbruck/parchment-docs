@@ -4,9 +4,16 @@
     "getting-started",
     "environment",
     "development",
-    "offline",
+    "project-structure",
+    "navigation",
+    "sheet-layout",
+    "map-3d",
     "testing",
+    "encryption-format",
+    "toasts",
+    "offline",
     "mobile-desktop",
+    "native-apps",
     "license"
   ]
 }
