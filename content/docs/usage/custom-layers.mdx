@@ -1,0 +1,48 @@
+---
+title: Custom layers
+description: Add your own map layers from tile URLs, GeoJSON or a pasted style, and preview them as you build them.
+---
+
+A custom layer draws your own data on the map: a tile server, a GeoJSON file, an image laid over a city, or a layer copied from another map style. Custom layers live in your library and switch on and off from the Layers menu like any other.
+
+## Making a layer
+
+In your library's **Layers** tab, choose **New**, then **New layer**. To change one, tap it or choose **Edit layer** from its menu.
+
+Give the layer a name and an icon, then fill in its three tabs. The eye button in the toolbar previews the layer on the map while you work, and the map flies to its data when it can tell where that is.
+
+### Source
+
+Choose where the data comes from:
+
+| Data source | Address it by |
+|---|---|
+| **Raster tiles** | Tile URLs, or a TileJSON URL |
+| **Elevation** | Tile URLs or a TileJSON URL, encoded as Mapbox or Terrarium |
+| **Vector tiles** | A TileJSON URL or tile URLs, plus the source layer to draw |
+| **GeoJSON** | A URL, or GeoJSON pasted in. Points can be clustered |
+| **Image** | A URL and its four corners |
+
+Tile URLs need `{z}`, `{x}` and `{y}` (or `{quadkey}`, or `{bbox-epsg-3857}`). You can add more than one, and set a zoom range and attribution.
+
+When the source can be drawn more than one way, **Draw as** picks how: fill, line, symbol, circle, heatmap or 3D extrusion. Pasted GeoJSON picks a sensible one for you.
+
+### Style
+
+Each kind of layer has its own sections of properties: colours, widths, opacity and so on. **Reset to default** clears a property you changed. A property that holds a style expression is edited as JSON.
+
+### Options
+
+- **Show in layer selector:** list the layer in the map's Layers menu.
+- **Fade basemap:** mute the basemap while the layer is on. The iPhone and Android apps don't fade it.
+- **Satellite imagery:** for raster tiles, draw the layer under the satellite map rather than on top.
+- **Filter:** a style expression; only features that match it are drawn.
+- **Paint and layout JSON:** edit the style directly, including properties the form has no control for.
+
+## Importing from a style
+
+At the bottom of the Source tab, choose **Import from a style** and paste a whole MapLibre or Mapbox style, or a single layer from one. Parchment lists its layers and warns about anything that won't carry over, such as `mapbox://` URLs, sprite images or custom fonts. Pick one to load it, then adjust it on the Style tab.
+
+## Layers on a canvas
+
+On a canvas, choose **Design a layer** from the add menu to build a layer that belongs to that canvas rather than your library. Edit it later from its row's menu.
