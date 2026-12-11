@@ -10,31 +10,139 @@ _openapi:
       title: Get widget data for a place
       url: '#get-widget-data-for-a-place'
     - depth: 2
+      title: Get precise destinations in or around a large place
+      url: '#get-precise-destinations-in-or-around-a-large-place'
+    - depth: 2
+      title: Read a Google or Apple Maps link
+      url: '#read-a-google-or-apple-maps-link'
+    - depth: 2
       title: Get nearest street-level image to a coordinate
       url: '#get-nearest-street-level-image-to-a-coordinate'
+    - depth: 2
+      title: Open a Google place photo
+      url: '#open-a-google-place-photo'
+    - depth: 2
+      title: Compare sellers' prices for a hotel
+      url: '#compare-sellers-prices-for-a-hotel'
+    - depth: 2
+      title: Get the business listings a place is matched to
+      url: '#get-the-business-listings-a-place-is-matched-to'
+    - depth: 2
+      title: Correct the listing a place is matched to
+      url: '#correct-the-listing-a-place-is-matched-to'
+    - depth: 2
+      title: Search nearby listings at one provider
+      url: '#search-nearby-listings-at-one-provider'
+    - depth: 2
+      title: Get a place's venues on booking sites
+      url: '#get-a-places-venues-on-booking-sites'
   structuredData:
     headings:
       - content: Get place details by ID, name/location, or coordinates
         id: get-place-details-by-id-namelocation-or-coordinates
       - content: Get widget data for a place
         id: get-widget-data-for-a-place
+      - content: Get precise destinations in or around a large place
+        id: get-precise-destinations-in-or-around-a-large-place
+      - content: Read a Google or Apple Maps link
+        id: read-a-google-or-apple-maps-link
       - content: Get nearest street-level image to a coordinate
         id: get-nearest-street-level-image-to-a-coordinate
+      - content: Open a Google place photo
+        id: open-a-google-place-photo
+      - content: Compare sellers' prices for a hotel
+        id: compare-sellers-prices-for-a-hotel
+      - content: Get the business listings a place is matched to
+        id: get-the-business-listings-a-place-is-matched-to
+      - content: Correct the listing a place is matched to
+        id: correct-the-listing-a-place-is-matched-to
+      - content: Search nearby listings at one provider
+        id: search-nearby-listings-at-one-provider
+      - content: Get a place's venues on booking sites
+        id: get-a-places-venues-on-booking-sites
     contents:
       - content: >-
-          Lookup and enrich place data. Supports ID-based lookup (source+id),
-          name-based lookup (name+lat+lng), or coordinate-based lookup
-          (lat+lng). Coordinate-based lookups perform reverse geocoding and run
-          full enrichment if an OSM object is found.
+          Lookup and enrich place data. Supports ID-based lookup (source+id;
+          source `web` is a business Ask found on its own website, kept for a
+          day), name-based lookup (name+lat+lng), or coordinate-based lookup
+          (lat+lng). Coordinate-based lookups reverse geocode; when the
+          coordinate lands on a named place, that place is returned fully
+          enriched with its center pinned to the coordinate, otherwise the
+          coordinate itself with its address. Users with premium data get
+          premium providers for up to 200 lookups an hour, then free providers
+          only.
         heading: get-place-details-by-id-namelocation-or-coordinates
       - content: >-
           Fetch additional widget data (transit departures, etc.) separately
           from the base place lookup. Query parameters vary by widget type.
         heading: get-widget-data-for-a-place
+      - content: >-
+          Named, public places a trip can end at instead of a large place's
+          centre: an airport's terminals in any mode, and with `mode` set to
+          `driving` or `multi`, parking at airports, campuses, hospitals,
+          stadiums, malls, theme parks and zoos. Garages come before surface
+          lots. Pass the place's `id`, or `lat`/`lng` for a point. When the
+          place is not itself one of these (a terminal, a pin on a runway), the
+          smallest such area containing it is used. Returns that area as
+          `parent`, or `parent: null` and no places when there is none.
+        heading: get-precise-destinations-in-or-around-a-large-place
+      - content: >-
+          Reads a Google Maps (`maps.google.com`, `www.google.com/maps`,
+          `maps.app.goo.gl`, `goo.gl/maps`) or Apple Maps (`maps.apple.com`)
+          link into a point, a name and an intent: `place` to open it, or
+          `directions` for a destination (`daddr`, `destination`, `/maps/dir/`).
+          Short links are followed here, only through map hosts, so clients
+          never fetch a third-party page. A link that names an address or a
+          search rather than a point returns it as `query`. Answers 422 when the
+          link names no place.
+        heading: read-a-google-or-apple-maps-link
+      - content: >-
+          Each signed-in user can make 60 requests a minute; signed-out callers
+          20 per IP.
+        heading: get-nearest-street-level-image-to-a-coordinate
+      - content: >-
+          Redirects to the image for a photo reference from a Google place, so
+          clients never see the Google API key. 404 for an unknown reference,
+          501 when Google Maps is not configured.
+        heading: open-a-google-place-photo
+      - content: >-
+          One offer per seller from Google Hotels (SerpApi) and from our booking
+          partner (LiteAPI, `bookHere`), each with its nightly price before
+          taxes, the stay total with taxes and fees, free cancellation, and a
+          link to that seller's page for these dates. The hotel is matched to
+          each source once, by name within 250 m, and stored in the match store
+          (`google_hotels`, `liteapi`), a miss included. `offers` is null when
+          no source is configured or none lists the hotel. Stays run 1 to 30
+          nights. Cached for 30 minutes. Each signed-in user can make 30
+          requests a minute; signed-out callers 6 per IP.
+        heading: compare-sellers-prices-for-a-hotel
+      - content: >-
+          One entry per provider the place can be matched at: the matched
+          listing (null for none), whether a person confirmed it, and whether
+          candidates can be searched.
+        heading: get-the-business-listings-a-place-is-matched-to
+      - content: >-
+          Sets the listing for one provider, or `providerPlaceId: null` for
+          none. Stored as a confirmed match that automatic matching never
+          replaces. OSM places only. Booking sites (`opentable`, `resy`,
+          `booking`, `expedia`) take the venue id parsed from its page URL, e.g.
+          `r/<slug>` or `us/<hotel>`; anything else is a 400.
+        heading: correct-the-listing-a-place-is-matched-to
+      - content: >-
+          Listings within 500 m of the place, nearest first. `q` defaults to the
+          place name.
+        heading: search-nearby-listings-at-one-provider
+      - content: >-
+          Venue ids on OpenTable, Resy, Booking.com and Expedia from the match
+          store, keyed by provider, plus `unlisted`: sites a person marked as
+          not listing the place. A booking page tagged on the place
+          (`reservation:website`, `website:booking`, …) fills its site in on
+          first request, unconfirmed.
+        heading: get-a-places-venues-on-booking-sites
 ---
 
 {/* This file was generated by Fumadocs. Do not edit this file directly. Any changes should be made by running the generation command again. */}
 
 Places and points of interest
 
-<APIPage document={"openapi.json"} operations={[{"path":"/places/details","method":"get"},{"path":"/places/widgets/{type}","method":"get"},{"path":"/places/street-imagery","method":"get"}]} webhooks={[]} hasHead={true} />
+<APIPage document={"openapi.json"} operations={[{"path":"/places/details","method":"get"},{"path":"/places/widgets/{type}","method":"get"},{"path":"/places/arrival-points","method":"get"},{"path":"/places/resolve-link","method":"get"},{"path":"/places/street-imagery","method":"get"},{"path":"/places/photos/google/{ref}","method":"get"},{"path":"/places/stay-offers","method":"get"},{"path":"/places/listings/","method":"get"},{"path":"/places/listings/","method":"put"},{"path":"/places/listings/candidates","method":"get"},{"path":"/places/booking-venues","method":"get"}]} webhooks={[]} hasHead={true} />

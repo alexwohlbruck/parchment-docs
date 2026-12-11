@@ -40,7 +40,7 @@ Both are **required** — the server refuses to start without them.
 
 ## Email (optional)
 
-Used for sign-in verification codes and user invitations. Email is **optional** — if not configured, OTP codes are logged to the server console and invitation emails are skipped. See [Email Setup](/docs/deployment/email) for provider-specific instructions.
+Used for sign-in verification codes and user invitations. Email is **optional** — if not configured, invitation emails are skipped and, in development only, sign-in codes are logged to the server console. See [Email Setup](/docs/deployment/email) for provider-specific instructions.
 
 | Variable | Description | Default |
 |---|---|---|
@@ -50,7 +50,22 @@ Used for sign-in verification codes and user invitations. Email is **optional** 
 | `SMTP_USER` | SMTP username | — |
 | `SMTP_PASS` | SMTP password or API key | — |
 | `SMTP_FROM` | Sender address | `Parchment <noreply@parchment.app>` |
+| `SEED_EMAIL` | Email of the first admin, created when the database has no users. Required then | — |
 | `APP_TESTER_EMAIL` | Email used in automated tests | — |
+
+## Push notifications (optional)
+
+Used to wake the iPhone and Android apps for fresh locations and to send check notifications. A platform turns on only when all of its variables are set. See [Push notifications](/deployment/push-notifications) for how to get each value.
+
+| Variable | Description |
+|---|---|
+| `APNS_KEY_ID` | The APNs `.p8` key's 10-character id |
+| `APNS_TEAM_ID` | The Apple developer team id |
+| `APNS_PRIVATE_KEY` | The `.p8` file's PEM text, newlines as `\n` |
+| `APNS_BUNDLE_ID` | The iOS app's bundle id, `app.parchment.ios` |
+| `FCM_PROJECT_ID` | The Firebase project id |
+| `FCM_SERVICE_ACCOUNT` | The Firebase service account JSON, base64-encoded |
+| `PUSH_RELAY_URL` | A push relay for platforms without their own keys |
 
 ## Documentation Site
 
@@ -73,6 +88,16 @@ Billing is powered by [Polar](https://polar.sh) and gated by a signed license to
 | `REGISTRATION_MODE` | `invite` (default) or `open` | No |
 
 In development (`NODE_ENV=development`), the license check is skipped — only the Polar credentials are needed.
+
+## Feedback (optional)
+
+The in-app feedback form is backed by a self-hosted [Quackback](https://github.com/QuackbackIO/quackback) instance, which owns the feedback boards, voting, roadmap and the two-way Linear sync.
+
+There are no environment variables for it. An admin connects the instance under **Settings → Integrations → Quackback** by pasting the instance URL and an API key; leave it unconfigured and the feedback entry points hide themselves.
+
+The key must be an **admin-role** Quackback key. Attributing a post to the user who wrote it is admin-gated upstream, so a member-role key would file every post under the key's own account instead.
+
+Linear is connected on the Quackback side, not here — a self-hosted Quackback stores its own OAuth-app credentials in the database, entered through its admin settings UI.
 
 ## Integrations
 

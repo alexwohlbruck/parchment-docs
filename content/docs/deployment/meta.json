@@ -3,6 +3,8 @@
   "pages": [
     "self-hosting",
     "email",
-    "billing"
+    "push-notifications",
+    "billing",
+    "feedback"
   ]
 }

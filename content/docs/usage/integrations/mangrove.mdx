@@ -1,0 +1,30 @@
+---
+title: Mangrove
+description: Open, signed place reviews, shared with every app that uses Mangrove.
+---
+
+[Mangrove](https://mangrove.reviews) is an open dataset of place reviews. Each review is signed by its author and licensed CC-BY-4.0 unless the author picks another licence, so a review written in Parchment also shows in other OpenStreetMap apps, and theirs show here.
+
+---
+
+## Reading reviews
+
+Reviews reach Parchment through [Barrelman](barrelman), not this integration:
+
+- Barrelman imports Mangrove's daily dump and attaches each review to the OpenStreetMap place it is about. A review either names the place's OSM element, or gives a point and a name that Barrelman matches to the closest place.
+- A place's page shows its rating, written reviews and review photos, with Mangrove credited in its sources.
+- Search finds places by the words their reviews use, ranked below places whose name matches.
+
+The import runs every night by default; see Barrelman's self-hosting docs to switch it off. A new review appears for everyone after the next import. Its author sees it straight away.
+
+---
+
+## Writing reviews
+
+| Capability | Description |
+|---|---|
+| **Reviews** | Write, edit and delete your own review from a place's page |
+
+Writing goes through Mangrove's signer, which holds each person's key, so Parchment stores none. People sign in with OpenStreetMap, Bluesky, Google, GitHub or a passkey the first time they post.
+
+To turn it on, an admin opens **Settings → Integrations → Mangrove** and sets the **Signer client id**. Request one by opening an issue in the [Mangrove repository](https://gitlab.com/open-reviews/mangrove/-/issues) with the app name and its redirect URI, `https://<your Parchment host>/oauth/mangrove.html`. Without it, a place's reviews link to Mangrove's site to write one instead.
