@@ -1,0 +1,141 @@
+---
+title: Offline support
+description: Connectivity state, network error classification, the offline mutation queue, and PWA caching in the Parchment web app.
+---
+
+Parchment treats being offline as a state, not an error. The web app installs
+as a PWA, launches without a connection, keeps cached content working, queues
+writes for replay, and shows explicit offline UI instead of network errors.
+
+## Architecture
+
+All of the offline infrastructure lives in the web app; the server is
+unaware of it.
+
+| Concern | Module |
+| --- | --- |
+| Connectivity state | `web/src/lib/connectivity.ts` |
+| Component access | `web/src/composables/useConnectivity.ts` |
+| Error classification | `web/src/lib/network-errors.ts` |
+| Offline read suppression | request interceptor in `web/src/lib/api.ts` |
+| Mutation queue | `web/src/stores/sync.store.ts` + `web/src/lib/sync/` |
+| Sync UI | `web/src/components/sync/` |
+| Toast policy | `web/src/lib/toast.ts` |
+| Service worker | `web/src/service-worker.ts` (built by `vite-plugin-pwa`, injectManifest) |
+
+## Connectivity state
+
+`lib/connectivity.ts` is the single source of truth — nothing else should
+read `navigator.onLine` or listen to browser online/offline events. It
+combines the browser's events with evidence from real requests: the axios
+layer reports every response (any HTTP status proves the server is
+reachable) and every response-less failure. While unreachable, a bounded
+backoff probe retries until the server answers.
+
+Components use the composable:
+
+```ts
+const { isOffline, status, onReconnected, checkNow } = useConnectivity()
+onReconnected(load) // refetch whatever was skipped while offline
+```
+
+`status` is `'online' | 'offline' | 'reconnecting'` — `offline` means no
+network interface, `reconnecting` means the device has network but the
+server isn't answering.
+
+## Network error classification
+
+`lib/network-errors.ts` classifies any failure into
+offline / unreachable / timeout / client (4xx) / server (5xx) /
+cancelled / unknown. The axios response interceptor stamps the
+classification onto every error (`getNetworkErrorKind(error)` reads it in a
+catch block) and decides what the user sees:
+
+- **offline** and **cancelled** are always silent
+- **unreachable** and **timeout** share a single deduplicated toast
+- 4xx/5xx keep the server-provided message behavior
+
+While offline, GET requests are suppressed at the request interceptor with a
+typed `OfflineRequestError` instead of being attempted — callers fall back
+to cached data instead of burning a timeout each. Opt out per request with
+`allowOffline: true`.
+
+## Toasts
+
+Import `toast` from `@/lib/toast`, never from `vue-sonner`: the wrapper drops
+`toast.error` while offline, because being offline is already shown by the
+sync chip and the view's offline empty state. See [Toast notifications](toasts)
+for `cause`, `force` and grouping.
+
+`OfflineRequestError.message` is plain English ("You're offline"), since some
+catch blocks render `error.message` straight into the UI.
+
+## Offline writes: the mutation queue
+
+Writes are applied optimistically and queued, not blocked. The queue
+(`useSyncStore`) persists to localStorage and replays in order on reconnect.
+
+Each feature registers replayable handlers once at module load:
+
+```ts
+registerMutationHandler<CreateBookmarkMutation>('bookmark:create', {
+  async execute(payload, ctx) { /* server write + reconcile stores */ },
+  rollback(payload) { /* undo the optimistic change */ },
+})
+```
+
+and enqueues after applying the change locally:
+
+```ts
+syncStore.enqueue('bookmark:create', payload, label)
+```
+
+Entities created offline get `offline-` prefixed temp ids
+(`lib/sync/offline-id.ts`); the queue records the temp → server id mapping
+as creates replay, and `ctx.resolveId()` remaps references in later entries.
+Store refreshes deliberately preserve offline-id rows
+(`lib/sync/offline-rows.ts`) so a reconnect refetch can't clobber unsynced work.
+
+Failure semantics: a retriable failure (offline again, unreachable, timeout)
+leaves the entry pending; a definitive failure (4xx) rolls back the
+optimistic change, marks the entry failed, and toasts. The sync chip
+(`components/sync/SyncStatus.vue`) opens the queue panel, which lists
+pending, syncing and failed entries with cancel for pending ones and retry or
+discard for failed ones.
+
+Bookmarks, canvases and routes register handlers today; see
+`web/src/services/library/bookmark-mutations.ts` for the reference
+integration.
+
+## PWA and caching
+
+`vite-plugin-pwa` in `injectManifest` mode builds `web/src/service-worker.ts`.
+The precache holds only the app shell (index.html, entry chunk, MapLibre
+worker pair); the full dist is far too large to install wholesale. Every
+navigation serves the shell except `/oauth/` and `/embed`. Runtime caches:
+
+| Cache | Holds | Strategy |
+| --- | --- | --- |
+| `offline-regions` | Areas the user [saved for offline use](/usage/offline-maps) | Answers before every other cache; never expires |
+| `map-tiles` | Tiles through `/proxy/*` on any origin, plus third-party raster hosts (satellite, terrain) | Proxy tiles: served from cache, refreshed in the background once a few hours old. Raster hosts: cache-first. 2500 entries / 30 days |
+| `app-assets` | Hashed lazy chunks | Cache-first, 600 entries / 60 days |
+| `map-static` | Glyphs, sprites, 3D models | Cache-first, 500 entries / 60 days |
+| `map-globe` | Bundled zoomed-out globe tiles | Cache-first, 2000 entries / 180 days |
+
+Google tiles under `/proxy/google/` skip the service worker, since Google
+requires its own caching headers be honoured. Auth `token` params are
+stripped from tile cache keys.
+
+Registration lives in `web/src/lib/platform/pwa.ts`, in production builds
+only. Updates install in the background with an hourly check; a new version
+reloads the page once in-progress work allows it. Icons are generated into
+`web/public/icons/` by `bun run build:pwa-icons`.
+
+## Offline empty states
+
+The shared `EmptyState` component takes an `offline` prop: it swaps the
+caller's copy for "You're offline" messaging, hides the action slot, and
+renders a retry button that probes connectivity and emits `retry`. Screens
+pass `offline` only when a list is empty *because the fetch couldn't run* —
+a genuinely empty server response renders the normal empty state — and
+refetch via `onReconnected` so the state resolves itself.
