@@ -1,42 +1,32 @@
 ---
 title: Mangrove
-description: Open, community-written place reviews and ratings from Mangrove.
+description: Open, signed place reviews, shared with every app that uses Mangrove.
 ---
 
-[Mangrove](https://mangrove.reviews) is an open review platform: every review is signed by its author and published under CC BY 4.0. The integration adds Mangrove reviews and ratings to place details.
-
-Mangrove files place reviews under a location and a name rather than an OpenStreetMap ID, so Parchment matches a place by its name and coordinates (within about 50 m). Rating-only reviews count toward the average but are not listed.
-
-Mangrove reviews are free and available to every user, not only those with premium data. When a premium source such as Foursquare also has a rating, that rating takes precedence as the headline score; Mangrove reviews still appear in the list.
+[Mangrove](https://mangrove.reviews) is an open dataset of place reviews. Each review is signed by its author and licensed CC-BY-4.0 unless the author picks another licence, so a review written in Parchment also shows in other OpenStreetMap apps, and theirs show here.
 
 ---
 
-## Capabilities
+## Reading reviews
 
-| Capability | Description |
-|---|---|
-| **Reviews** | Reviews and an average rating for a place, matched by name and location |
+Reviews reach Parchment through [Barrelman](barrelman), not this integration:
 
----
+- Barrelman imports Mangrove's daily dump and attaches each review to the OpenStreetMap place it is about. A review either names the place's OSM element, or gives a point and a name that Barrelman matches to the closest place.
+- A place's page shows its rating, written reviews and review photos, with Mangrove credited in its sources.
+- Search finds places by the words their reviews use, ranked below places whose name matches.
 
-## Configuration
-
-In **Settings → Integrations**, click the settings icon on the Mangrove card.
-
-| Field | Required | Description |
-|---|---|---|
-| **Signer client ID** | For writing | Client id registered with Mangrove's signer. Without it, reviews are read-only and people get a link to write on mangrove.reviews instead. |
-
-Reading reviews needs no configuration. To let people write reviews, request a signer client id by opening an issue in the [Mangrove repository](https://gitlab.com/open-reviews/mangrove/-/issues) with the app's name and its redirect URIs, which are `/oauth/mangrove.html` on each origin Parchment is served from (for example `https://parchment.app/oauth/mangrove.html`).
-
-Click **Test Connection** before saving.
+The import runs every night by default; see Barrelman's self-hosting docs to switch it off. A new review appears for everyone after the next import. Its author sees it straight away.
 
 ---
 
 ## Writing reviews
 
-From a place's **Reviews** tab, people write a star rating, optional text and an optional display name, and can edit or delete their review later.
+| Capability | Description |
+|---|---|
+| **Reviews** | Write, edit and delete your own review from a place's page |
 
-- Posting requires signing in to Mangrove with OpenStreetMap, Bluesky, Google, GitHub or a passkey. Mangrove's signer holds the person's key, so their reviews share one identity across mangrove.reviews and other apps; Parchment stores no keys.
-- Sign-in is asked for at the moment of posting, in a popup, and the draft is kept. A sign-in lasts 24 hours.
-- Reviews are published openly under CC BY 4.0, and the form says so.
+From a place's reviews, people give a star rating, optional text and an optional display name, and can edit or delete their review later. The form notes that reviews are published openly under CC BY 4.0.
+
+Writing goes through Mangrove's signer, which holds each person's key, so Parchment stores none and a review shares one identity with mangrove.reviews and other apps. People sign in with OpenStreetMap, Bluesky, Google, GitHub or a passkey when they first post, in a popup; the review posts once they're signed in. A sign-in lasts 24 hours.
+
+To turn it on, an admin opens **Settings → Integrations → Mangrove** and sets the **Signer client id**. Request one by opening an issue in the [Mangrove repository](https://gitlab.com/open-reviews/mangrove/-/issues) with the app name and its redirect URI, `https://<your Parchment host>/oauth/mangrove.html`. Without it, a place's reviews link to Mangrove's site to write one instead.

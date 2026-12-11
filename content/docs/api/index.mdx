@@ -9,4 +9,65 @@ In development the API is at `http://localhost:5000`. In production, use your in
 
 ## Authentication
 
-Most endpoints require authentication. Send credentials as a **session cookie** or an **API token** in the `Authorization: Bearer <token>` header. See [Auth](/api/auth) for details.
+The map, search, places, directions, transit, bike share, geocoding, weather and overlay endpoints work without signing in. Everything that belongs to an account needs credentials: send a **session cookie**, or a token in the `Authorization: Bearer <token>` header. See [Auth](/api/auth) for details.
+
+A token is either a sign-in session, with full access, or a scoped token: an API key from **Settings → Connections**, or one an app got through OAuth. A scoped token reaches only the routes its scopes cover:
+
+| Scope | Routes |
+|---|---|
+| `places:read` | `GET /places/*`, `/search/*`, `GET /geocoding/*` |
+| `trips:read` | `/directions/*` (except saving a trip), `GET /transit/*`, `GET /gbfs/*`, `GET /isochrone` |
+| `weather:read` | `GET /weather`, `GET /environment/*` |
+| `library:read` | `GET /library/*`, `GET /vehicles` |
+| `library:write` | `POST`, `PUT`, `PATCH` and `DELETE` on `/library/*` |
+
+Any scoped token can reach `POST /mcp`, which checks each tool's scope itself (see [AI assistants](/docs/usage/mcp#scopes)). Anything else answers `403` with `WWW-Authenticate: Bearer error="insufficient_scope"`, plus the `scope` it needs when one would help. Tokens, sessions, account settings and OAuth consent always need a sign-in session.
+
+## Rate limits
+
+Every endpoint allows each client a default budget per minute, counted per API key when a request sends one and per IP address otherwise:
+
+| Requests | Per minute |
+|---|---|
+| Map tiles (`/proxy/*`, `/environment/tiles/*`) | 3,000 |
+| Everything else | 600 |
+
+Costly endpoints have tighter limits of their own on top, such as directions (60 a minute), saving a trip snapshot (30 an hour) and sign-in. A request over a limit answers `429` with `Retry-After`, in seconds.
+
+An API key gets its own allowance, separate from the IP address it is sent from. An admin can create a key with no rate limit (the `access-tokens:unlimited` permission), for trusted services that need more.
+
+Separately, the server caps how often it calls paid providers each day. Once one runs out, endpoints that depend on it fall back to other sources or answer `503` with `Retry-After` until midnight UTC.
+
+## Errors
+
+Every error response has the same JSON shape:
+
+```json
+{ "message": "Collection not found", "code": "NOT_FOUND" }
+```
+
+- `message` is readable text in the request's `Accept-Language`. Show it to people; don't parse it.
+- `code` is a stable machine-readable reason. Only some errors carry one.
+- `error` repeats `message` on some responses, for clients written before `message` was the standard. It is deprecated and will be removed; read `message`.
+
+The status says what kind of failure it was. A `502` or `503` means a provider the server depends on failed or isn't configured. An empty list, or a `404` for a single resource, means the lookup worked and found nothing.
+
+The OAuth endpoints (`/oauth/*`) are the exception: they follow [RFC 6749](https://datatracker.ietf.org/doc/html/rfc6749#section-5.2) and answer with `error` and `error_description`.
+
+## Responses without a body
+
+A request that changes something and has nothing to send back answers `204 No Content` with an empty body. Check the status code, not a `success` field. A request that creates something answers `200` or `201` with what it created.
+
+## Deprecated paths
+
+When an endpoint moves, its old path keeps working and is marked deprecated in this reference. Move to the new path; old paths are removed in a later release.
+
+| Deprecated | Use instead |
+|---|---|
+| `/me/blobs`, `/me/blobs/{type}` | `/users/me/blobs`, `/users/me/blobs/{type}` |
+| `POST /notes/create` | `POST /notes` |
+| `POST /directions/trips`, `GET /directions/trips/{id}` | `POST /directions/snapshots`, `GET /directions/snapshots/{id}` |
+
+## Directions vocabulary
+
+Every routing engine answers in the same words. An instruction's `type` is one of `start`, `continue`, `turn`, `roundabout`, `ramp`, `exit`, `merge`, `ferry` or `destination`, and its `modifier` gives the direction: `left`, `right`, `straight`, `slight-left`, `slight-right`, `sharp-left`, `sharp-right` or `u-turn`. A keep at a fork is a `continue` with a slight modifier. A stretch's `surface` is one of `paved_smooth`, `paved`, `paved_rough`, `compacted`, `gravel`, `dirt`, `path` or `unknown`.

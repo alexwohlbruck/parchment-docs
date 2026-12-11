@@ -3,7 +3,7 @@ title: Email
 description: Configure an email provider for sign-in codes and user invitations.
 ---
 
-Parchment sends two types of email: **verification codes** for sign-in and **invitations** when an admin creates a new user. Email is entirely optional — if you skip this step, OTP codes are printed to the server console and invitations are silently skipped.
+Parchment sends two types of email: **verification codes** for sign-in and **invitations** when an admin creates a new user. Without it, sign-in codes reach nobody in production, so configure it before you first sign in; once you have a passkey you can sign in without it. In development (`NODE_ENV=development`) codes are printed to the server console instead. Invitations are silently skipped.
 
 Any SMTP provider works. Set these variables in your `.env`:
 
@@ -93,4 +93,4 @@ SMTP_FROM=Parchment <noreply@yourdomain.com>
 
 After setting your SMTP variables, restart the server. If the configuration is correct, sign-in emails and user invitations will be delivered. If something is wrong, check the server logs for SMTP errors.
 
-Without email configured, the server logs a warning on each send attempt and prints OTP codes directly to the console — useful during development or if you only use passkey authentication.
+Without email configured, the server logs a warning on each send attempt. In development it also prints sign-in codes to the console; in production it never does.

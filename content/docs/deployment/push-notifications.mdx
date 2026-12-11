@@ -1,0 +1,98 @@
+---
+title: Push notifications
+description: Configure Apple and Firebase push so friends can ask for a fresh location and sharers hear when they're checked.
+---
+
+Your Parchment server sends push notifications to the iPhone and Android apps for three things:
+
+| Push | What it does |
+|---|---|
+| **Location requests** | Opening a friend's page, or **Update location** on one of your own devices, wakes that phone for one fresh location, even when the app is closed |
+| **Check notifications** | Tells a sharer who turned on *Let me know when friends check my location* that a friend opened their page |
+| **Share changes** | Starts a phone's sharing when you turn a share on from another device or the web |
+
+Push is optional. Without it, everything else works, and the [location sharing](/usage/location-sharing) features that need it fall back:
+
+- A friend's page shows their last location. **Updating…** works only while their app is open and connected to your server.
+- A friend's phone that isn't moving keeps sending its location every 5 minutes, so their marker is never far behind.
+- *Let me know when friends check my location* still hides a sharer from maps, but friends can't see them at all while it's on, and no one is notified.
+
+## Variables
+
+All are optional. Each platform turns on only when all of its variables are set. Add them to your `.env` and restart the server.
+
+| Variable | Value |
+|---|---|
+| `APNS_KEY_ID` | The 10-character id of your APNs `.p8` key |
+| `APNS_TEAM_ID` | Your Apple developer team id |
+| `APNS_PRIVATE_KEY` | The `.p8` file's contents, with each newline written as `\n` |
+| `APNS_BUNDLE_ID` | The iOS app's bundle id, `app.parchment.ios` for the App Store app |
+| `FCM_PROJECT_ID` | Your Firebase project id |
+| `FCM_SERVICE_ACCOUNT` | The Firebase service account's JSON key, base64-encoded |
+| `PUSH_RELAY_URL` | A push relay to send through for any platform without its own keys |
+
+| Set | Unlocks |
+|---|---|
+| The four `APNS_` variables | Push to iPhones and iPads |
+| The two `FCM_` variables | Push to Android phones and tablets |
+| `PUSH_RELAY_URL` | Push to whichever platforms have no keys of their own, through the relay |
+
+`GET /devices` reports which platforms have push, so the apps know whether a friend can be asked.
+
+### Apple
+
+1. In your Apple developer account, under **Certificates, Identifiers & Profiles → Keys**, create a key with **Apple Push Notifications service (APNs)** enabled, and download the `.p8` file. Note its **Key ID**, and your **Team ID** from the account's membership page.
+2. Put the key on one line:
+
+   ```bash
+   awk 'NF {printf "%s\\n", $0}' AuthKey_ABC123DEFG.p8
+   ```
+
+3. Set the variables:
+
+   ```bash
+   APNS_KEY_ID=ABC123DEFG
+   APNS_TEAM_ID=XYZ987TEAM
+   APNS_PRIVATE_KEY=-----BEGIN PRIVATE KEY-----\nMIGT...\n-----END PRIVATE KEY-----\n
+   APNS_BUNDLE_ID=app.parchment.ios
+   ```
+
+One key covers every kind of push the server sends, for both development and App Store builds.
+
+### Firebase
+
+1. In the [Firebase console](https://console.firebase.google.com), open your project's **Project settings** and note the **Project ID**.
+2. Under **Service accounts**, choose **Generate new private key** and download the JSON file.
+3. Base64-encode it and set the variables:
+
+   ```bash
+   base64 < service-account.json | tr -d '\n'
+   ```
+
+   ```bash
+   FCM_PROJECT_ID=my-project
+   FCM_SERVICE_ACCOUNT=eyJ0eXBlIjoic2VydmljZV9hY2NvdW50Ii...
+   ```
+
+If the value isn't valid base64-encoded service account JSON, the server logs a warning and leaves Android push off.
+
+## Pushing to the store apps
+
+Apple and Google accept pushes for an app only from whoever holds that app's own keys. The App Store and Google Play builds of Parchment belong to the hosted service, so a self-hosted server can't push to them with keys of its own.
+
+There are two ways around this:
+
+- **Build the apps yourself** with your own bundle id and Firebase project, and set the variables above to your keys.
+- **Send through the hosted push relay** by setting `PUSH_RELAY_URL`. The relay holds the store apps' keys and forwards your server's pushes. It sees only each push's device token, its timing and a random request id: pushes carry no names, handles or locations.
+
+<Callout type="warn" title="Relay not open yet">
+  Your server can already send through a relay, but the hosted relay isn't accepting pushes yet. Until it opens, a self-hosted server can push only to apps built with its own keys.
+</Callout>
+
+A platform with its own keys always uses them, even when `PUSH_RELAY_URL` is set.
+
+## What Apple and Google see
+
+Each push carries only a random request id. The phone uses it to ask your server, over its usual encrypted connection, what's wanted. Apple and Google see a device token and when a push was sent, never who asked, who's being asked, or where anyone is. Your server's logs record the request id and the result, never tokens or user ids.
+
+Tokens for uninstalled apps are deleted as soon as Apple or Google report them, and tokens a phone hasn't refreshed in 60 days are deleted once a day.
