@@ -3,7 +3,7 @@ title: Feature status
 description: Where each native feature stands on iOS and Android, and which spec describes it.
 ---
 
-Each row names its spec in `docs/native/features/` in the main repository. The specs, and `docs/native/parity.md`, are the detailed record: what was built, what differs between platforms, and what's left. This table is a summary as of December 2026.
+Each row names its spec in `docs/native/features/` in the main repository. The specs, and `docs/native/parity.md`, are the detailed record: what was built, what differs between platforms, and what's left. This table is a summary as of 10 December 2026.
 
 **Built** means the feature works but checks, the design pass or parts of it are still open. **Specced** means the spec is written and no code exists yet.
 
@@ -37,10 +37,10 @@ Each row names its spec in `docs/native/features/` in the main repository. The s
 | Accent colour | `09b-accent-colour.md` | done | done |
 | Map style and layers | `09-layers.md` | done | done |
 | Map context menu | `10d-map-context-menu.md` | built | built |
-| Map tools: measure, circle, travel time | `10e-map-tools.md` | specced | specced |
+| Map tools: measure, circle, travel time | `10e-map-tools.md` | built | built |
 | Transit | `15-transit.md` | built (15–15g) | built (15–15g) |
-| Street view | `16-street-view.md` | not started | built |
-| Photorealistic 3D | `16b-photorealistic-3d.md` | not started | not started |
+| Street view | `16-street-view.md` | built | built |
+| Photorealistic 3D | `16b-photorealistic-3d.md` | imagery editor built; mesh waits on the engine | imagery editor built; mesh waits on the engine |
 
 ## Places and search
 
@@ -48,7 +48,7 @@ Each row names its spec in `docs/native/features/` in the main repository. The s
 |---|---|---|---|
 | Place detail | `10-place.md` | done | done |
 | Place widgets and reviews | `10b-place-widgets.md` | done | done |
-| Place booking and listings | `10c-place-booking.md` | not started | not started |
+| Place booking and listings | `10c-place-booking.md` | done | built |
 | Search | `12-search.md` | done | done |
 | Search filters | `12b-search-filters.md` | done | done |
 
@@ -62,11 +62,11 @@ Each row names its spec in `docs/native/features/` in the main repository. The s
 | Recents | `13d-recents.md` | done | done |
 | Routes and trips | `13e-routes-trips.md` | done | done |
 | Layers and canvases | `13f-layers-canvases.md` | done | done |
-| Sharing | `13g-sharing.md` | not started | not started |
-| Public links | `13h-public-links.md` | not started | not started |
-| Key management | `13i-key-management.md` | not started | not started |
-| Canvas editor | `17-canvas.md` | not started | not started |
-| Undo and redo | `18c-history.md` | not started | not started |
+| Sharing | `13g-sharing.md` | built | built |
+| Public links | `13h-public-links.md` | built | built |
+| Key management | `13i-key-management.md` | built | built |
+| Canvas editor | `17-canvas.md` | built (17b–17d) | built (17b–17f) |
+| Undo and redo | `18c-history.md` | built | built |
 
 ## Directions and guidance
 
@@ -80,16 +80,25 @@ Each row names its spec in `docs/native/features/` in the main repository. The s
 | Guidance extras | `14f-guidance-extras.md` | built | built |
 | Transit guidance | `14g-transit-guidance.md` | built | built |
 
-## Not started
+## Location, friends and offline
 
-| Feature | Spec |
-|---|---|
-| Timeline | `18-timeline.md` |
-| Place visits | `18b-place-visits.md` |
-| Location recording *(native only)* | `18d-location-recording.md` |
-| Ask | `19-ask.md` |
-| Lookout, friends and vehicles | `20-lookout.md` |
-| Offline maps | `21-offline.md` |
-| Friends: crypto, revocations, People layer | `22-friends.md` |
-| Platform integrations *(native only)*: predictive back, Live Activities, live notifications, widgets, shortcuts, share targets | `23-platform-integrations.md` (specced) |
-| Adaptive layouts, input and accessibility | `24-adaptive-input-accessibility.md` (specced) |
+| Feature | Spec | iOS | Android |
+|---|---|---|---|
+| Timeline | `18-timeline.md` | built | built |
+| Place visits | `18b-place-visits.md` | built | built |
+| Location recording *(native only)* | `18d-location-recording.md` | built; device checks open | built; device checks open |
+| Ask | `19-ask.md` | built (19–19e) | built (19–19e) |
+| Lookout, friends and vehicles | `20-lookout.md` | built (20–20g) | built (20–20g) |
+| Devices, primary device and on-demand location | `20h-devices-on-demand-location.md` | specced (server and web built) | specced (server and web built) |
+| Offline maps | `21-offline.md` | built (21b–21f) | built (21b–21f) |
+| Friends: crypto, revocations, People layer | `22-friends.md` | built | built |
+
+## Platform
+
+| Feature | Spec | iOS | Android |
+|---|---|---|---|
+| Platform integrations *(native only)* | `23-platform-integrations.md` | built: Live Activities, widgets, App Shortcuts, Spotlight, Control Center, universal links, Apple Maps routing, share extension (23b, 23d–23f); 23h and 23i specced | built: predictive back, live notifications, widgets, launcher shortcuts, Quick Settings tile, App Links, `geo:` and maps links, share sheet (23a, 23c–23f); 23h and 23i specced |
+| Adaptive layouts, input and accessibility | `24-adaptive-input-accessibility.md` | built: accessibility, iPad layout, keyboard and pointer, command palette (24a–24c, 24f); 24e specced | built: accessibility, tablet layout, keyboard and pointer, command palette (24a–24c, 24f); 24d and 24e specced |
+| CarPlay and Android Auto *(native only)* | `14h-carplay-android-auto.md` | specced | specced |
+
+Live Activity and departure countdown pushes aren't wired: both apps update them locally while running.
