@@ -13,8 +13,14 @@ _openapi:
       title: Get precise destinations in or around a large place
       url: '#get-precise-destinations-in-or-around-a-large-place'
     - depth: 2
+      title: Read a Google or Apple Maps link
+      url: '#read-a-google-or-apple-maps-link'
+    - depth: 2
       title: Get nearest street-level image to a coordinate
       url: '#get-nearest-street-level-image-to-a-coordinate'
+    - depth: 2
+      title: Open a Google place photo
+      url: '#open-a-google-place-photo'
     - depth: 2
       title: Compare sellers' prices for a hotel
       url: '#compare-sellers-prices-for-a-hotel'
@@ -38,8 +44,12 @@ _openapi:
         id: get-widget-data-for-a-place
       - content: Get precise destinations in or around a large place
         id: get-precise-destinations-in-or-around-a-large-place
+      - content: Read a Google or Apple Maps link
+        id: read-a-google-or-apple-maps-link
       - content: Get nearest street-level image to a coordinate
         id: get-nearest-street-level-image-to-a-coordinate
+      - content: Open a Google place photo
+        id: open-a-google-place-photo
       - content: Compare sellers' prices for a hotel
         id: compare-sellers-prices-for-a-hotel
       - content: Get the business listings a place is matched to
@@ -58,7 +68,9 @@ _openapi:
           (lat+lng). Coordinate-based lookups reverse geocode; when the
           coordinate lands on a named place, that place is returned fully
           enriched with its center pinned to the coordinate, otherwise the
-          coordinate itself with its address.
+          coordinate itself with its address. Users with premium data get
+          premium providers for up to 200 lookups an hour, then free providers
+          only.
         heading: get-place-details-by-id-namelocation-or-coordinates
       - content: >-
           Fetch additional widget data (transit departures, etc.) separately
@@ -75,6 +87,25 @@ _openapi:
           `parent`, or `parent: null` and no places when there is none.
         heading: get-precise-destinations-in-or-around-a-large-place
       - content: >-
+          Reads a Google Maps (`maps.google.com`, `www.google.com/maps`,
+          `maps.app.goo.gl`, `goo.gl/maps`) or Apple Maps (`maps.apple.com`)
+          link into a point, a name and an intent: `place` to open it, or
+          `directions` for a destination (`daddr`, `destination`, `/maps/dir/`).
+          Short links are followed here, only through map hosts, so clients
+          never fetch a third-party page. A link that names an address or a
+          search rather than a point returns it as `query`. Answers 422 when the
+          link names no place.
+        heading: read-a-google-or-apple-maps-link
+      - content: >-
+          Each signed-in user can make 60 requests a minute; signed-out callers
+          20 per IP.
+        heading: get-nearest-street-level-image-to-a-coordinate
+      - content: >-
+          Redirects to the image for a photo reference from a Google place, so
+          clients never see the Google API key. 404 for an unknown reference,
+          501 when Google Maps is not configured.
+        heading: open-a-google-place-photo
+      - content: >-
           One offer per seller from Google Hotels (SerpApi) and from our booking
           partner (LiteAPI, `bookHere`), each with its nightly price before
           taxes, the stay total with taxes and fees, free cancellation, and a
@@ -82,7 +113,8 @@ _openapi:
           each source once, by name within 250 m, and stored in the match store
           (`google_hotels`, `liteapi`), a miss included. `offers` is null when
           no source is configured or none lists the hotel. Stays run 1 to 30
-          nights. Cached for 30 minutes.
+          nights. Cached for 30 minutes. Each signed-in user can make 30
+          requests a minute; signed-out callers 6 per IP.
         heading: compare-sellers-prices-for-a-hotel
       - content: >-
           One entry per provider the place can be matched at: the matched
@@ -113,4 +145,4 @@ _openapi:
 
 Places and points of interest
 
-<APIPage document={"openapi.json"} operations={[{"path":"/places/details","method":"get"},{"path":"/places/widgets/{type}","method":"get"},{"path":"/places/arrival-points","method":"get"},{"path":"/places/street-imagery","method":"get"},{"path":"/places/stay-offers","method":"get"},{"path":"/places/listings/","method":"get"},{"path":"/places/listings/","method":"put"},{"path":"/places/listings/candidates","method":"get"},{"path":"/places/booking-venues","method":"get"}]} webhooks={[]} hasHead={true} />
+<APIPage document={"openapi.json"} operations={[{"path":"/places/details","method":"get"},{"path":"/places/widgets/{type}","method":"get"},{"path":"/places/arrival-points","method":"get"},{"path":"/places/resolve-link","method":"get"},{"path":"/places/street-imagery","method":"get"},{"path":"/places/photos/google/{ref}","method":"get"},{"path":"/places/stay-offers","method":"get"},{"path":"/places/listings/","method":"get"},{"path":"/places/listings/","method":"put"},{"path":"/places/listings/candidates","method":"get"},{"path":"/places/booking-venues","method":"get"}]} webhooks={[]} hasHead={true} />

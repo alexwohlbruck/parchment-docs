@@ -57,14 +57,17 @@ _openapi:
         id: disconnect-osm-account
     contents:
       - content: >-
-          RFC 7591 dynamic client registration. Clients are registered as public
+          RFC 7591 dynamic client registration, for clients without a metadata
+          document URL. Clients are registered as public
           (`token_endpoint_auth_method: none`) whatever they ask for. Redirect
           URIs must be HTTPS, loopback HTTP, or an app scheme.
         heading: register-a-client
       - content: >-
           Checks the request and sends the user to the consent screen in the web
-          app. A bad client or redirect URI answers 400 here; any other problem
-          is reported to the redirect URI.
+          app. A `client_id` that is an HTTPS URL is fetched as the client's
+          metadata document, re-read at most hourly, and the redirect URI must
+          be one it lists. A bad client or redirect URI answers 400 here; any
+          other problem is reported to the redirect URI.
         heading: start-authorization
       - content: >-
           Called by the consent screen with the original request and the scopes

@@ -1,0 +1,47 @@
+---
+title: Location history
+description: Record where you go from your phone, in the background, straight to your own Dawarich.
+---
+
+The apps can record where you go all day, whether or not Parchment is open, and save it to your own [Dawarich](/usage/integrations/dawarich). Your Timeline and the visits on place pages then fill in without a second tracking app.
+
+Points go from your phone straight to your Dawarich. They never pass through your Parchment server, and nothing is kept on the phone once it's uploaded.
+
+## Turning it on
+
+1. Connect Dawarich under **Settings → Integrations** on the web, if you haven't.
+2. In the app, open **Settings → Behavior → Location history** and turn on **Record location history**. Timeline's menu also has **Record on this phone** while it's off.
+3. Allow location **all the time** when asked. On Android, Google Play requires a short notice first, then Settings opens for you to pick *Allow all the time*. Precise location is needed too, and recording asks for motion access to notice when you stop.
+
+If a permission is missing, the switch's second line says which, with a button to open Settings.
+
+Recording is a choice for each phone. It belongs to the account that turned it on, and signing out of that account stops it and deletes anything waiting to upload.
+
+## Level of detail
+
+| | Records | Battery |
+|---|---|---|
+| **Places and routes** (default) | Every place you stop, and the route between them | GPS only while you're moving. About 3% an hour of travel at most, and almost nothing while you're still |
+| **Places only** | Every place you stop, and a rough point when you move a long way | No GPS. About 1% a day |
+
+Recording drops to **Places only** by itself, and says so, in Low Power Mode or battery saver, or when the battery is under 15% and not charging. It goes back when that ends.
+
+**What you see while recording:** on iPhone, the location arrow in the status bar. On Android, a notification only while a route is being recorded, with **Pause** for an hour.
+
+## Pausing
+
+**Pause** stops recording for an hour, until tomorrow morning, or until you resume. Nothing is recorded while paused, and a timed pause ends by itself.
+
+## Uploading
+
+Points wait on the phone, encrypted, and upload in batches: every 15 minutes or 100 points, when you stop somewhere, and when you open the app. With no connection they wait, for up to 14 days or 100,000 points, then the oldest are dropped.
+
+**Waiting to upload** shows how many points are waiting, with **Upload now** and **Delete**. **Open my tracker** opens your Dawarich, where you can edit or delete what's been recorded.
+
+If Dawarich refuses the upload, because the API key changed or the account hit its points limit, recording carries on and the switch says so. Fix it in Dawarich, then tap **Upload now**.
+
+Your Dawarich address must start with `https://`. The apps can't upload to a plain `http://` address, such as one on your home network.
+
+## Your location history and sharing
+
+Location history and [location sharing](/usage/location-sharing) use the same *all the time* permission, asked once for both. **Background location**, in the same section, shows what's using it.

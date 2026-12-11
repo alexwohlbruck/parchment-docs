@@ -1,0 +1,106 @@
+---
+title: Building and running
+description: Build and preview the iOS and Android apps, measure the map in a profile build, regenerate strings and assets, and set up passkeys.
+---
+
+## Requirements
+
+| | iOS | Android |
+|---|---|---|
+| Tools | Xcode 26, [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`), Bun | Android Studio (its bundled JDK is used automatically), Bun |
+| Device | the iPhone 17 Pro simulator | the `Medium_Phone_API_35` emulator, or a phone over `adb` |
+| Map engine | `MapLibre.xcframework` from the fork's `dist-parchment/ios` | the local Maven repository in the fork's `dist-parchment/android/maven` |
+
+Both apps link a local build of the [MapLibre Native fork](/development/native-apps/map-engine), so check it out next to the Parchment repository (`~/Documents/code/maplibre-native`) and build its `dist-parchment` before the first app build.
+
+- **iOS:** the `.xcodeproj` is generated from `ios/project.yml` and not committed. `project.yml` links `../../maplibre-native/dist-parchment/ios/MapLibre.xcframework`.
+- **Android:** `android/settings.gradle.kts` adds `~/Documents/code/maplibre-native/dist-parchment/android/maven` as the first repository. Pass `-Pparchment.maplibreMaven=<dir>` to use another.
+
+## Preview scripts
+
+Each app has a script that builds incrementally, installs and launches the app, and can take a screenshot:
+
+```bash
+ios/scripts/preview.sh --appearance dark --screenshot /tmp/ios.png
+android/scripts/preview.sh --headless --appearance dark --screenshot /tmp/android.png
+```
+
+- **iOS** regenerates the project only when `project.yml` or the file list changes, builds into `ios/build/DerivedData`, then boots the simulator and launches with `simctl`. When the engine framework changes, it clears the old framework copies and module caches that Xcode would otherwise keep. `--device <name>` picks another simulator.
+- **Android** runs `./gradlew :app:installDebug` and boots the emulator if none is running. `--headless` boots it without a window, `--avd <name>` picks another emulator, and `--signed-out` clears the app's data first.
+
+Common flags (debug builds only):
+
+| Flag | Does |
+|---|---|
+| `--url <path>` | Opens any web path, such as `/place/node/1` or `/directions`. Unknown paths open Not found |
+| `--route <name>` and `--sheet peek\|half\|full` | Open a named state (`settings`, `appearance`, `passkeys`, `signin-code`, `signin-servers`, …) or sheet height |
+| `--camera lat,lng,zoom[,bearing,pitch]` | Opens the map at that camera, with the sheets hidden |
+| `--server <url>` | Selects the backend, like the web's server switch |
+| `--session-token <token>` | Signs in with an existing session |
+| `--terrain off\|cycle`, `--objects off` | Turn 3D terrain or 3D objects off, or toggle terrain every 4 seconds |
+| `--pitch-cycle` | Animates the pitch 0 → 30 → 0 every 3 seconds |
+| `--layers <tab>`, `--expand <group>`, `--map-time <day>,<minutes>` | Open the layer selector at a given state |
+| `--wait <seconds>` | How long the map loads before the screenshot (default 4) |
+
+Each script lists its full set of flags in its header (`--help` on iOS). On Android every flag is an intent extra, so `adb shell am start -n app.parchment.debug/app.parchment.MainActivity --es url /directions` takes them too.
+
+To sign in as the admin account against your local server, use the token from `bun run dev:sign-in` in `server/`. Debug builds talk to `http://localhost:5000` on iOS and `http://10.0.2.2:5000` (the emulator's alias for the host) on Android; release builds talk to `https://api.parchment.app`.
+
+The repository's root `scripts/preview.sh` is a different tool: it runs a whole web and server stack per branch, for reviewing a branch from a phone's browser.
+
+## Tests
+
+```bash
+# iOS
+xcodebuild test -project ios/Parchment.xcodeproj -scheme Parchment \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:ParchmentTests
+
+# Android
+cd android && ./gradlew :app:testDebugUnitTest
+```
+
+SwiftUI menus can't be opened from code, so a few iOS screenshots come from UI tests in `ParchmentUITests`.
+
+## Profile builds and frame stats
+
+Measure the map's performance on a real Android phone in the `profile` build type, never a debug build: debug builds cost about 30% more per frame. `profile` is the release build (R8, not debuggable) signed with the debug key, with Compose's baseline profiles installed by `profileinstaller`, `profileable` for the shell, and the launch extras on.
+
+```bash
+cd android
+./gradlew :app:assembleProfile                                 # builds app.parchment.profile
+./gradlew :app:installProfile -Pparchment.profileSuffix=.debug # installs over app.parchment.debug, keeping its sign-in
+```
+
+`--es frame-stats on`, in debug and profile builds, logs a line about once a second under the `ParchmentFrames` tag: the engine's GPU frame and pass times (median and maximum of the frames drawn) and the vertex arrays it created, plus a second line counting GeoJSON source updates by source. With the flag off, no listener is registered.
+
+```bash
+adb shell am start -n app.parchment.debug/app.parchment.MainActivity \
+  --es camera 35.2271,-80.8431,17,0,60 --es frame-stats on
+adb logcat -s ParchmentFrames
+```
+
+The emulator's GPU is a software renderer that reports −1 for GPU timings, so use it only for main-thread and GL call counts. The method used for the recorded measurements (Perfetto traces while `adb input swipe` pans) is in `docs/native/features/perf.md`.
+
+## Strings, icons and styles
+
+Each of these exports reads the web's own sources and writes generated files into both apps. Never edit their output by hand; re-run the export, including to resolve a merge conflict in a generated file.
+
+| Command (repository root unless noted) | Writes | Run it |
+|---|---|---|
+| `bun scripts/export-native-strings.ts [--platform ios\|android]` | iOS `Localizable.xcstrings`; Android `strings.xml`, `values-<lang>/strings.xml`, `locales_config.xml` | Automatically: by the iOS `Export strings` pre-build step and Android's `exportNativeStrings` task before `preBuild`, whenever the web JSON is newer |
+| `bun scripts/export-native-strings.ts --check` | nothing; fails if the generated files differ from a fresh export, or if UI code passes a natural-language literal to `Text()` | Before committing. On Android it runs as `./gradlew :app:checkNativeStrings`, part of `check` |
+| `bun scripts/export-native-assets.ts` | Lucide (as a font, with the web's icon name table), Maki vector icons, palette and theme colours, and other bundled data | After updating Lucide or Maki, or changing `palette.ts` or `themes.css` |
+| `bun run export:styles` (in `web/`) | `web/public/styles/v1/`: every style variant, sprites, glyphs, `layer-groups.json`, `controls.json`, `overlays.json` | Automatically: by the Netlify build, the iOS `bundle-basemap.sh` pre-build step and Android's `exportMapStyles` task |
+
+The style variants keep `{{tiles}}` and `{{assets}}` placeholders that the apps fill in. Both apps bundle the styles, sprites, Latin glyphs and globe relief so the first launch works offline, then refresh them from the web origin's `manifest.json` each time the app comes to the foreground. `bun run export:styles --check` validates every variant against MapLibre Native's style spec.
+
+## Passkeys
+
+Passkeys need each app to be associated with the relying party, the web app's domain `map.parchment.app`, which serves:
+
+- **iOS:** `/.well-known/apple-app-site-association` (from `web/public/.well-known/`), listing `QPNGAD5BD2.app.parchment` under `webcredentials`. The same file's `applinks` opens `/shared/*` and `/r/*` links in the app.
+- **Android:** `/.well-known/assetlinks.json`, listing `app.parchment` and `app.parchment.debug` with their signing certificate's SHA-256 fingerprint under `get_login_creds`.
+
+The server must also accept the Android app as an origin. Set `ANDROID_SIGNING_CERT_SHA256` to the fingerprint (comma-separated for several), and the server adds an `android:apk-key-hash:` origin for each one.
+
+Passkeys only work against production once both files are deployed, so the apps show the passkey button only for servers whose domain they're linked to; it's hidden for local servers. To use passkeys in your own build, list your team ID and bundle ID, or your package and certificate fingerprint, in these files on your own web domain.

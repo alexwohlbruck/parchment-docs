@@ -60,7 +60,9 @@ _openapi:
           Receive a v2 federation message from another server. The request must
           carry a valid server signature, the `from` handle must live on the
           sending server, and the transport nonce must equal the message nonce
-          so each user-signed message is accepted once.
+          so each user-signed message is accepted once. A body that is not valid
+          RFC 8785 canonical JSON (integer-like keys, non-finite numbers, lone
+          surrogates) is rejected with 400.
         heading: post-federation-inbox
       - content: >-
           Start the re-authentication an identity reset requires. Returns

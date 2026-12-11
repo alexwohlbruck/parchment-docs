@@ -29,6 +29,13 @@ Critically damped springs drive zoom, pitch and bearing, with one `jumpTo` a fra
 
 `Announcer` schedules up to three prompts per maneuver, at lead distances that scale with speed, plus hazard and arrival prompts. `phrases.ts` turns each one into words through i18n, and `voice.service` speaks through Web Speech, unlocked by the Start tap.
 
+The iOS and Android apps speak on the device instead, with no network needed:
+
+- **iOS** uses its own neural voice, the [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) model the server voice also runs, through FluidAudio's Core ML port. It downloads about 155 MB on its own over Wi-Fi, or from Settings › Navigation › Voice on cellular. Until then it uses a premium system voice, else the server voice.
+- **Android** uses the best natural `TextToSpeech` voice installed (quality 400 or more), else the server voice.
+
+A voice picked in Settings always wins. The ranking lives in `lib/speech/VoiceSelection` on both platforms, and the native guidance spec (`docs/native/features/14e-guidance.md`) covers what each platform allows.
+
 ## Server
 
 | Endpoint | Used for |

@@ -58,11 +58,11 @@ _openapi:
       title: Get Users By Id
       url: '#get-users-by-id'
     - depth: 2
-      title: Patch Users By Id
-      url: '#patch-users-by-id'
+      title: Update a user
+      url: '#update-a-user'
     - depth: 2
-      title: Delete Users By Id
-      url: '#delete-users-by-id'
+      title: Delete a user
+      url: '#delete-a-user'
     - depth: 2
       title: Get Users By Id Billing
       url: '#get-users-by-id-billing'
@@ -154,10 +154,10 @@ _openapi:
         id: get-users-permissions-by-id
       - content: Get Users By Id
         id: get-users-by-id
-      - content: Patch Users By Id
-        id: patch-users-by-id
-      - content: Delete Users By Id
-        id: delete-users-by-id
+      - content: Update a user
+        id: update-a-user
+      - content: Delete a user
+        id: delete-a-user
       - content: Get Users By Id Billing
         id: get-users-by-id-billing
       - content: Post Users By Id Impersonate
@@ -203,6 +203,16 @@ _openapi:
           caller’s picture. Each upload gets a new URL, so it can be cached
           indefinitely.
         heading: upload-avatar
+      - content: >-
+          Replaces the user's roles when `roles` is sent. Returns 400 without
+          changing anything if it would leave no admin.
+        heading: update-a-user
+      - content: Ends their sessions too. Returns 400 for yourself or the last admin.
+        heading: delete-a-user
+      - content: >-
+          Sign in as another user. Only available when the server runs with
+          `NODE_ENV` set to `development`.
+        heading: post-users-by-id-impersonate
       - content: >-
           Start the re-authentication an identity reset requires. Returns
           passkey assertion options when the user has a passkey, otherwise
