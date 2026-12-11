@@ -25,6 +25,8 @@ The import runs every night by default; see Barrelman's self-hosting docs to swi
 |---|---|
 | **Reviews** | Write, edit and delete your own review from a place's page |
 
-Writing goes through Mangrove's signer, which holds each person's key, so Parchment stores none. People sign in with OpenStreetMap, Bluesky, Google, GitHub or a passkey the first time they post.
+From a place's reviews, people give a star rating, optional text and an optional display name, and can edit or delete their review later. The form notes that reviews are published openly under CC BY 4.0.
+
+Writing goes through Mangrove's signer, which holds each person's key, so Parchment stores none and a review shares one identity with mangrove.reviews and other apps. People sign in with OpenStreetMap, Bluesky, Google, GitHub or a passkey when they first post, in a popup; the review posts once they're signed in. A sign-in lasts 24 hours.
 
 To turn it on, an admin opens **Settings → Integrations → Mangrove** and sets the **Signer client id**. Request one by opening an issue in the [Mangrove repository](https://gitlab.com/open-reviews/mangrove/-/issues) with the app name and its redirect URI, `https://<your Parchment host>/oauth/mangrove.html`. Without it, a place's reviews link to Mangrove's site to write one instead.
