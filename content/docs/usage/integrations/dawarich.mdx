@@ -51,6 +51,18 @@ To disconnect, open the card again and click **Disconnect**. Both the metadata r
 
 ---
 
+## Transit trips in your timeline
+
+Dawarich guesses each trip's mode from speed and your phone's motion sensors, and a subway ride looks like a drive to both: phones report "in a vehicle" on a train, and underground there's no GPS, so the track is a few straight jumps between stations.
+
+Parchment checks trips Dawarich calls a drive (or an impossibly fast walk) against the transit timetable. When a scheduled ride fits the trip's times and route, and the trace shows something a car can't do, such as losing signal between stations or waiting at stop after stop with a walk at each end, the trip is shown as that ride: "[R] Atlantic Av–Barclays Ctr → 25 St", drawn along the line in its colour.
+
+- Real drives, walks and bike rides keep their mode. The check is deliberately cautious, so an unusual transit trip may still show as a drive.
+- To check a trip, Parchment reads its points from your Dawarich and asks its transit planner about the trip's start, end and time, as it would for directions. The result is held in server memory for up to 12 hours so the timeline reloads quickly, and is never written to disk.
+- Trips older than a couple of days are checked against the same weekday's timetable, since transit feeds don't keep past days.
+
+---
+
 ## Troubleshooting
 
 **"Set up your encryption keys…" hint on the tile.**
