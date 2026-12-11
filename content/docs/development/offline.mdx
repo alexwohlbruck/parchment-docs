@@ -116,7 +116,7 @@ navigation serves the shell except `/oauth/` and `/embed`. Runtime caches:
 
 | Cache | Holds | Strategy |
 | --- | --- | --- |
-| `offline-regions` | Areas the user [saved for offline use](/docs/usage/offline-maps) | Answers before every other cache; never expires |
+| `offline-regions` | Areas the user [saved for offline use](/usage/offline-maps) | Answers before every other cache; never expires |
 | `map-tiles` | Tiles through `/proxy/*` on any origin, plus third-party raster hosts (satellite, terrain) | Proxy tiles: served from cache, refreshed in the background once a few hours old. Raster hosts: cache-first. 2500 entries / 30 days |
 | `app-assets` | Hashed lazy chunks | Cache-first, 600 entries / 60 days |
 | `map-static` | Glyphs, sprites, 3D models | Cache-first, 500 entries / 60 days |
