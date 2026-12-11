@@ -1,0 +1,135 @@
+---
+title: Encryption format
+description: The exact key derivations, envelopes and signed strings a client must reproduce to read and write encrypted data.
+---
+
+Every Parchment client has to produce bytes the others can read. This page is the reference for writing a new client. The web client is the reference implementation (`web/src/lib/identity/`).
+
+## Test vectors
+
+`web/src/test/fixtures/identity/vectors.json` holds fixed inputs and expected outputs for everything on this page. A new client is compatible when it passes every vector. The file also carries published vectors (RFC 5869, RFC 7748, RFC 8032, the GCM specification, BIP-39) to prove the underlying libraries are wired correctly.
+
+All keys and ids in the file are synthetic.
+
+## Encodings
+
+- Values on the wire are standard base64 with padding.
+- Text is UTF-8.
+- Every HKDF call is HKDF-SHA256 with no salt and 32 bytes of output, unless stated otherwise. The `info` parameter is the UTF-8 context string.
+
+## Seed and recovery words
+
+The seed is 32 random bytes. Recovery words are the BIP-39 English encoding of those 32 bytes as entropy, which gives 24 words. There is no PBKDF2 step: the words decode straight back to the seed.
+
+## Keys derived from the seed
+
+| Key | HKDF info | Used as |
+|---|---|---|
+| Signing | `parchment-signing-v1` | Ed25519 secret seed |
+| Encryption | `parchment-encryption-v1` | X25519 private scalar |
+| Personal | `parchment-personal-v1` | AES-256-GCM key for personal blobs |
+| Metadata | `parchment-metadata-v1` | AES-256-GCM key for user metadata fields |
+| Collection | `parchment-collection-<id>` at version 1, `parchment-collection-<id>-v<n>` from version 2 | AES-256-GCM key for a collection |
+| Canvas, route, trip | `parchment-collection-<prefix>:<id>` | AES-256-GCM key for that record |
+
+`<prefix>` is one of `canvas`, `canvas-body`, `route`, `route-body`, `trip` or `trip-body`.
+
+## The envelope
+
+Encrypted records use one envelope, base64 encoded:
+
+```
+0x02 ‖ 0x01 ‖ nonce (12 bytes) ‖ ciphertext with 16-byte tag appended
+```
+
+`0x02` is the envelope version and `0x01` the algorithm (AES-256-GCM). A reader rejects any other value.
+
+### Additional authenticated data
+
+Each envelope is bound to its record by four fields passed to GCM as additional data. They are not stored. Each field is encoded as a 2-byte big-endian length followed by its UTF-8 bytes, in this order: user id, record type, record id, key context.
+
+| Record | User id | Record type | Record id | Key context |
+|---|---|---|---|---|
+| Personal blob | user id | `personal-blob` | blob type | `parchment-personal-v1` |
+| User metadata | user id | `user-metadata` | field name | `parchment-metadata-v1` |
+| Collection metadata | user id | `collection-metadata` | collection id | `parchment-collection-metadata-v1` |
+| Collection point | owner's user id | `encrypted-point` | point id | `parchment-collection-<collectionId>` |
+| Canvas, route, trip | user id | `<kind>-metadata` or `<kind>-body` | record id | `parchment-<kind>-metadata-v1` or `parchment-<kind>-body-v1` |
+| Passkey slot | user id | `wrapped-master-key` | credential id | `parchment-prf-wrap-v1` |
+| Device transfer | session id | `device-transfer` | `<receiverPublicKey>\|<senderPublicKey>` (base64) | `parchment-device-transfer-v1` |
+| Friend share | recipient handle | `friend-share-v2` | relationship id | `parchment-ecies-v1\|from=<sender>\|to=<recipient>\|ts=<timestamp>` |
+
+### Plaintext
+
+Plaintext is UTF-8 JSON. A reader only needs to parse it, so key order does not matter when opening.
+
+- A collection point is written with its fields in this order: `externalIds`, `name`, `address`, `lat`, `lng`, `icon`, `iconPack`, `iconColor`, `frequentType`.
+- A wrapped or transferred seed is the base64 string of the seed, not its raw bytes.
+
+### Reading collection metadata
+
+Try, in order:
+
+1. The current key version with the metadata key context.
+2. The current key version with key context `parchment-collection-<id>`.
+3. For the owner only, the version 1 key.
+
+### Legacy blob
+
+Older records and static shares use a plain pair instead of the envelope: `{ ciphertext, nonce }`, both base64, AES-256-GCM with no additional data.
+
+## Sharing
+
+### Collection shares
+
+The key is `HKDF(X25519(my private key, their public key), info = context)`. The default context is `parchment-share-v1`; collection shares use `parchment-share-collection-v1`. The output is a legacy blob. Either party can open it with their own private key.
+
+The payload is JSON: `{ collectionId, scheme, key?, keyVersion? }`, with `key` in base64.
+
+### Friend shares
+
+These use a fresh key pair per message:
+
+```
+ephemeral public key (32) ‖ envelope ‖ Ed25519 signature (64)
+```
+
+- The AES key is `HKDF(X25519(ephemeral private key, recipient's encryption key), info = parchment-ecies-v1)`.
+- The signature covers the ephemeral public key followed by the envelope, and is made with the sender's signing key.
+- The relationship id is the two handles joined as `<lower>::<higher>`.
+
+## Passkeys
+
+A passkey unlocks the seed through the WebAuthn PRF extension.
+
+- PRF salt: `HKDF(ikm = "parchment", info = parchment-prf-salt-v2)`.
+- Wrap key: `HKDF(PRF output, info = parchment-prf-wrap-v1)`.
+- The wrapped seed is an envelope with the passkey slot's additional data. `wrapAlgo` is `aes-256-gcm-prf-v1`.
+- The slot signature covers the version 1 signed string of type `wrapped-km-slot` with `credentialId`, `userId`, `wrapAlgo` and `wrappedKm`.
+
+## Moving to a new device
+
+- **Confirmation code.** Sort the two ephemeral public keys by unsigned byte order and concatenate them, followed by the session id. Take 4 bytes of `HKDF(info = parchment-device-sas-v1)`, read them as a big-endian unsigned 32-bit number, take it modulo 1,000,000 and pad to 6 digits.
+- **Sender signature.** Covers the version 1 signed string of type `device-transfer` with `receiverEphemeralPub`, `senderEphemeralPub` and `sessionId`.
+
+## Safety numbers
+
+Sort the two signing public keys and concatenate them. Take 8 bytes of `HKDF(info = parchment-safety-v1)`, read them as a big-endian unsigned 64-bit number, take it modulo 10^12, pad to 12 digits and show them in groups of three.
+
+## Signed strings
+
+Signatures are Ed25519 over the UTF-8 bytes of a JSON string, base64 encoded.
+
+- **Version 1:** `JSON.stringify({ type, ...payload })` with the payload's keys sorted at every level, so `type` comes first.
+- **Version 2:** `JSON.stringify` of the whole message with keys sorted at every level. Its fields are `protocol_version` (2), `message_type`, `message_version`, `from`, `to`, `nonce` (16 random bytes, base64), `timestamp` (ISO 8601 with milliseconds and `Z`) and `payload`.
+
+Both are compact, leave non-ASCII characters unescaped and keep array order.
+
+## Where JavaScript's behavior is part of the format
+
+The reference implementation leans on a few JavaScript defaults. A client in another language has to reproduce them exactly:
+
+- **Key sorting and number formatting** in signed strings follow `JSON.stringify` and JavaScript's default sort. Keys that look like integers sort before other keys, in numeric order. Keep signed payloads to strings, integers and booleans to stay clear of the differences.
+- **Handle ordering** in a relationship id compares UTF-16 code units. For ASCII handles this is plain byte order.
+- **Base64 decoding** accepts input without padding. Always write padded base64, and accept unpadded input when reading.
+- **Session ids** in the device confirmation code are assumed to be ASCII.

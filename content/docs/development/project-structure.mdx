@@ -1,0 +1,105 @@
+---
+title: Project structure
+description: How the web client and the API server are organised, and where new code goes.
+---
+
+Both the web client and the server are organised the same way: by **module** first, then by **layer**. A module is everything that belongs to one entity or feature, such as places, directions, transit or the library. A layer is the kind of code it is.
+
+To find something, pick the layer folder, then the module folder inside it. To add something, do the same.
+
+## Web client (`web/src`)
+
+```
+views/         Screens a route renders, one folder per module
+components/    <module>/ UI, plus ui/ (design-system primitives), sheet/, shell/
+composables/   <module>/ reusable use* logic with caller-scoped state
+stores/        <module>/ named singleton state (Pinia)
+services/      <module>/ HTTP and orchestration
+lib/           <module>/ pure, framework-free functions
+types/         Shared types; re-exported from the server where shapes match
+router/        Route table, route names, guards
+embed/         The embeddable map
+dev/           Development-only tools
+```
+
+Dependencies point one way:
+
+```
+views → components → composables → stores → services → lib
+```
+
+| Layer | Holds | Never holds |
+|---|---|---|
+| `views/` | Components the router names | Child components |
+| `components/<module>/` | Vue components and small helpers only they use | Classes or services the rest of the app calls |
+| `components/ui/` | Design-system primitives | Anything that knows about a domain module |
+| `composables/<module>/` | `use*` functions returning caller-scoped state | Module-level singleton state |
+| `stores/<module>/` | Singleton state | HTTP calls, imports of `.vue` files |
+| `services/<module>/` | Requests and orchestration | Imports of `.vue` files |
+| `lib/<module>/` | Pure functions with tests beside them | Stores, services, Vue reactivity, components |
+
+The root of `lib/` and `composables/` is for genuinely cross-cutting code only (the API client, toasts, i18n, time formatting, hotkeys, clipboard). Everything a module owns goes in that module's folder.
+
+### Web modules
+
+`place`, `search`, `directions`, `guidance`, `transit`, `library` (bookmarks, collections, canvas, routes), `layers`, `map` (with `map-style`, `map-objects`, `map-decks`, `map-terrain`, `map-globe`), `friends`, `identity`, `auth`, `integrations`, `preferences` (data) and `settings` (screens), `command`, `vehicles`, `notes`, `timeline`, `offline`, `sync`, `ask`, `speech`, `subscription`, `recents`, `weather`.
+
+### File names
+
+- kebab-case, except composables (camelCase, matching the export) and components (PascalCase).
+- Suffixes carry meaning: `.store.ts`, `.service.ts`, `.types.ts`, `.test.ts`, `.worker.ts`. No `.utils.ts`.
+- A test sits beside the file it tests and shares its name.
+- Test-only fixtures live in `web/src/test/fixtures/<module>/`.
+
+## API server (`server/src`)
+
+```
+controllers/   <module>/ HTTP only: routes, validation, guards, API docs
+services/      <module>/ business logic, database access, external calls
+  integrations/  core/ (registry, manager) plus one folder per provider
+lib/           <module>/ pure helpers: no database, no HTTP, no Elysia
+schema/        Drizzle tables (flat; drizzle-kit globs this folder)
+types/         API and domain types; integration/ is split by capability
+middleware/    Auth, rate limiting, logging, i18n
+constants/     Static tables: roles, permissions, sources, default layers
+config/        Environment-derived configuration
+```
+
+Dependencies point one way:
+
+```
+controllers → services → lib
+```
+
+`schema/` and `types/` can be imported from any layer.
+
+### Server modules
+
+`auth`, `identity`, `user`, `federation`, `friends`, `location`, `sharing`, `library`, `place`, `web-place`, `search`, `directions`, `transit`, `integrations`, `osm`, `ask`, `billing`, `environment`, `email`, `speech`, `realtime`, `offline`, `storage`, `tiles`, `system`.
+
+### Integrations
+
+Each external provider has a folder under `services/integrations/` holding its integration class, its response adapter and its fixtures. `core/` holds the registry, the manager that caches configured instances, and the definitions table that describes each integration to the client.
+
+## Types shared between client and server
+
+The web client imports server files through the `@server/` alias. Types that describe what the API sends are defined once on the server and re-exported by the client from `web/src/types/`.
+
+Values typed as `Date` on the server arrive as ISO strings. `Serialized<T>` in `server/src/types/wire.types.ts` converts a server type to its wire form:
+
+```ts
+import type { Serialized } from '@server/types/wire.types'
+import type { Passkey as ServerPasskey } from '@server/schema/passkeys.schema'
+
+export type Passkey = Serialized<ServerPasskey>
+```
+
+Moving or renaming a server file that the client imports means updating the client import in the same change.
+
+## Where new code goes
+
+1. Name the module. If the feature belongs to an existing entity, use that module.
+2. Put pure logic in `lib/<module>/` with a test beside it. This is the code that ports directly to the native apps.
+3. Put requests in `services/<module>/`, shared state in `stores/<module>/`, and UI in `components/<module>/`.
+4. On the server, keep the controller to routing and validation, and put the work in a service.
+5. Before writing a helper, search for it. Distance, bearing, clamping, cloning, sleeping and time formatting each have one home already.

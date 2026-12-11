@@ -1,0 +1,83 @@
+---
+title: Location sharing
+description: Share your live location with friends from your phone, for as long as you choose, and see where they are.
+---
+
+Share your live location with a friend from their card in **Friends**, or from their profile under **Share my location**. Turning the switch on asks how long to share:
+
+| Option | Sharing ends |
+|---|---|
+| For 1 hour | 1 hour from now |
+| For 4 hours | 4 hours from now |
+| Until tomorrow | 9:00 the next morning, in your time zone |
+| Until you turn it off | Never, until you switch it off |
+
+"Until tomorrow" covers an evening out and the night after it. Between midnight and 4:00 it means the morning that is about to come, so sharing at 1:30 ends at 9:00 the same day rather than a day later.
+
+While a timed share is running, the friend's card shows how long is left, and their profile shows when it ends ("Until 9:00 AM · 7 hr left"). Tap either to pick a new duration, which starts again from now.
+
+Your location is [end-to-end encrypted](/docs/usage/encryption) for each friend, whichever duration you choose.
+
+## Sharing comes from your phone
+
+Your location is sent from the Parchment app on your phone, not from the web app. On the web you can still see friends, choose who you share with and for how long, and change the settings below; the phone does the sending. The friend's page says which device your location comes from ("Shared from Sam's Pixel").
+
+The first time you share, the app asks for location **all the time**. With it, sharing keeps going after you close the app and after your phone restarts, for as long as a share is on. Without it, sharing runs only while the app is open, and the share row says so.
+
+| | iPhone | Android |
+|---|---|---|
+| While sharing | The location arrow in the status bar | An ongoing notification, with **Stop sharing** |
+| Stop sharing with everyone | In Lookout | In Lookout, or from the notification |
+
+While your phone is still, it uses Wi-Fi and cell location instead of GPS, and sends an update every few minutes. It goes back to GPS as soon as you move.
+
+## Seeing a friend's location
+
+A friend's marker shows **Recently seen** while their location is fresh, and **Last seen** with how long ago once it's more than 30 minutes old.
+
+Opening a friend's page asks their phone for a fresh location. The status reads **Updating…** while it's on its way, usually a few seconds, and then the marker moves to where they are now. While you keep the page open and use it, Parchment keeps asking every 45 seconds, and stops 5 minutes after you last touched the page. Pull down, or tap the status, to ask again.
+
+If no answer comes within 20 seconds, the page goes back to showing the last location and its age. Lists and the map never ask; only opening the page does.
+
+Asking is limited, so it can't be used to drain a friend's battery: one request a friend every 30 seconds, and a phone takes at most 12 new fixes an hour for requests, answering from its last fix the rest of the time. In Low Power Mode or battery saver it takes fewer, and never uses GPS for them.
+
+## Your devices
+
+**Lookout → Devices** lists the phones and tablets signed in to your account, with each one's last location and battery. Tap one to see it on the map and get directions to it, or choose **Update location** to ask it where it is now. **Remove** signs a device out and stops it sharing.
+
+One device is your **primary**: it's the one that shares your location with friends, marked *Shares your location*. The first phone you sign in on becomes the primary. To switch, open the app on the other device and choose **Use this phone as my location** (or tablet). Friends' markers stay put and update from the new device.
+
+If your primary is signed out, or hasn't updated in a day, your other devices offer to take over. Parchment never switches by itself: an iPad left at home would tell friends you're home while you're out with a flat phone.
+
+Device names and locations are end-to-end encrypted to you. The server knows which devices you have and when they last reported, not where they are or what they're called.
+
+## Let me know when friends check my location
+
+Turn this on under **Settings → Behavior → Location sharing**. With it on:
+
+- **You're not on your friends' maps.** Your phone stops sending your location, and the server deletes the last one it held for each friend.
+- **Friends see "Tap to see location"** on your row. Opening your page asks your phone for a fresh location, which shows on their map only while your page is open. The page tells them *you'll get a notification when they check*.
+- **You get a notification** when a friend opens your page: "Sam checked your location". Opening it again within 15 minutes updates the same notification rather than alerting you again.
+
+The app asks to send notifications when you turn it on. If you say no, the setting still hides you from friends' maps, and says you won't hear when friends check.
+
+Turning it off starts sharing again, and friends get your location within seconds.
+
+<Callout type="info" title="Coming to the apps">
+  Devices, the primary device, fresh locations on request and check notifications need the iPhone and Android apps' next update. The Devices tab, **Updating…** and the setting are already in the web app.
+</Callout>
+
+Fresh locations on request and check notifications rely on push notifications from your Parchment server. A self-hosted server needs them set up first: see [Push notifications](/deployment/push-notifications).
+
+## When a share ends
+
+The server enforces the end time, whatever the app does:
+
+- Once a share's time is up, the server stops accepting location updates for that friend and stops handing your last location to them, even if your device is offline or running an old version of the app.
+- Within a minute it deletes the share and the location it held for that friend, and tells their app to remove your marker.
+
+Turning sharing off by hand works the same way, straight away.
+
+## Shares from before this feature
+
+Shares turned on before durations existed have no end time and keep running until you turn them off.
