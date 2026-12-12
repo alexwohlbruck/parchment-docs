@@ -147,6 +147,33 @@ Match them to your plans with `UPSTREAM_DAILY_CAPS`, a comma-separated list of i
 UPSTREAM_DAILY_CAPS=google-maps=5000,serpapi=200,mapillary=0
 ```
 
+## Watch map renderer (optional)
+
+The Apple Watch and Wear OS apps draw the map from raster tiles the server renders. `parchment-render` draws them with Parchment's MapLibre Native fork on the CPU (Mesa llvmpipe, no GPU needed); without it the watch map stays blank and everything else works.
+
+1. Build the base image from the [fork](https://github.com/alexwohlbruck/maplibre-native) on the machine that will run it (`scripts/parchment/build-node-linux.sh --arch amd64 --runtime`, or `arm64`), then the service from `render/` in the Parchment repo: `docker build -t parchment-render render`.
+2. Run it beside the API on a network both share, with no published port:
+
+```yaml
+parchment-render:
+  image: parchment-render
+  restart: unless-stopped
+  cpus: 4
+  mem_limit: 5g
+  environment:
+    RENDER_WORKERS: 4                       # one per CPU you give it
+    TILES_ORIGIN: http://barrelman:5001/tiles
+    BARRELMAN_API_KEY: ${BARRELMAN_API_KEY}
+    ASSETS_ORIGIN: https://map.parchment.app # where /styles/v1, fonts and sprites are served
+    CACHE_MAX_GB: 20
+  volumes:
+    - render-cache:/cache
+```
+
+3. Point the API at it with `RENDER_HOST` (default `http://parchment-render:5002`). The watches read `GET /tiles/raster/manifest`.
+
+Each worker uses about 0.7–1 GB. Four x86 vCPUs render about 35 uncached tiles a second; cached tiles are served from disk. Bump `RENDER_DATA_EPOCH` after importing new map data so tiles re-render.
+
 ## Updating
 
 From the repository directory:
