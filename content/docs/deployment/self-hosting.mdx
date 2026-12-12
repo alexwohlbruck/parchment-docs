@@ -172,7 +172,30 @@ parchment-render:
 
 3. Point the API at it with `RENDER_HOST` (default `http://parchment-render:5002`). The watches read `GET /tiles/raster/manifest`.
 
-Each worker uses about 0.7–1 GB. Four x86 vCPUs render about 35 uncached tiles a second; cached tiles are served from disk. Bump `RENDER_DATA_EPOCH` after importing new map data so tiles re-render.
+Each worker uses about 0.7–1 GB. Four x86 vCPUs render about 35 uncached tiles a second; cached tiles are served from disk.
+
+### Offline packs
+
+The Wear OS app saves map areas, and the map along a route, as offline packs. The renderer builds each pack from tiles in its cache, pins them there and streams them to the watch as one PMTiles file, so packs need no storage of their own beyond the cache volume. Pack details live in `.packs/` inside it.
+
+| Variable | What it sets | Default |
+|---|---|---|
+| `CACHE_MAX_GB` | The whole tile cache on disk, pinned pack tiles included | `40` |
+| `PACKS_MAX_GB` | How much of that cache packs may pin. It's part of `CACHE_MAX_GB`, not added to it | 40 % of `CACHE_MAX_GB` |
+
+When packs have pinned their share, new pack requests answer `503` with `Retry-After` and the watch tries again later; regular map tiles keep working. A pack is kept for 30 days after it was last made or downloaded.
+
+The renderer builds one pack at a time in the background, only when no map request is waiting. Each user can make 20 packs a day, and a pack holds at most 60,000 tiles.
+
+### After a Barrelman import
+
+Tiles are cached by the style's version, which doesn't change when only the map data does. After [importing new data into Barrelman](/barrelman/import), bump `RENDER_DATA_EPOCH` on the renderer (any new value, such as `2`) and recreate the container:
+
+```bash
+docker compose up -d parchment-render
+```
+
+The map gets a new version, so every tile re-renders from the new data as it's asked for. Watches keep showing their older tiles until the new ones arrive, and re-download a saved area on the charger once it is 60 days old and the map has changed since.
 
 ## Updating
 
