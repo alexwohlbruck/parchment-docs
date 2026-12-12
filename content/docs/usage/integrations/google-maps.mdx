@@ -14,7 +14,7 @@ The Google Maps integration uses the Google Places API (v1) to search for places
 | **Search** | Place text search via the Places API |
 | **Place Info** | Fetch full place detail by Google Place ID |
 | **Geocoding** | Address-to-coordinate and reverse geocoding |
-| **3D imagery** | Photorealistic 3D Tiles for the [satellite map](/docs/usage/satellite-imagery), through `/proxy/google/3dtiles/` (Premium) |
+| **3D imagery** | Photorealistic 3D Tiles for the [satellite map](/usage/satellite-imagery), through `/proxy/google/3dtiles/` (Premium) |
 
 ---
 
@@ -28,10 +28,20 @@ In **Settings → Integrations**, click the settings icon on the Google Maps car
 
 Click **Test Connection** before saving.
 
+### From the environment
+
+On a self-hosted server you can set the key in `.env` instead:
+
+```bash
+GOOGLE_MAPS_API_KEY=your-key
+```
+
+This turns on Google search, place details, geocoding and Photorealistic 3D without opening the admin screens. A key saved in **Settings → Integrations** takes its place.
+
 ---
 
 ## Notes
 
 Google Places API usage is billed per request. Enable billing on your Google Cloud project and set a budget alert before enabling this integration in production. See [Google Maps Platform pricing](https://developers.google.com/maps/billing-and-pricing/pricing).
 
-A place matched to its Google listing remembers the match, so reopening it fetches that listing directly instead of searching again. See [Matched business listings](/docs/usage/integrations#matched-business-listings).
+A place matched to its Google listing remembers the match, so reopening it fetches that listing directly instead of searching again. See [Matched business listings](/usage/integrations#matched-business-listings).

@@ -46,7 +46,7 @@ Apps you signed in to show up under **Settings → Connections → Connected app
 | `library:read` | Your saved places, collections, routes, canvases and vehicles | `saved_places`, `my_collections`, `collection_places`, `my_routes`, `my_canvases`, `get_canvas`, `my_vehicles` |
 | `library:write` | Save places, and build, share and archive routes and canvases | `save_place`, `create_route`, `edit_route`, `create_canvas`, `share_canvas`, `archive` |
 
-`tools/list` shows only the tools a token's scopes cover. Calling any other tool answers `403` with `WWW-Authenticate: Bearer error="insufficient_scope", scope="<the scope it needs>"`, so the client knows what to ask for. The same scopes limit the token on the [REST API](/docs/api). A scoped token can never manage tokens, sessions or your account.
+`tools/list` shows only the tools a token's scopes cover. Calling any other tool answers `403` with `WWW-Authenticate: Bearer error="insufficient_scope", scope="<the scope it needs>"`, so the client knows what to ask for. The same scopes limit the token on the [REST API](/api). A scoped token can never manage tokens, sessions or your account.
 
 ### How the OAuth sign-in works
 
@@ -124,7 +124,7 @@ Any other client that speaks Streamable HTTP works the same way.
 | `browse_category` | List one category nearest-first, optionally filtered by OpenStreetMap tags | Places, nearest first |
 | `get_place` | Full details for one place id | Hours, busiest hours, amenities, website, and ratings (out of 5) and reviews with their source. Foursquare and Google data needs premium data access |
 | `locate` | Resolve an address, neighbourhood, city or landmark | Up to 3 matches with coordinates |
-| `find_place_on_web` | Read a business the map doesn't have from its own `website` (see [Places from the web](/docs/usage/web-places)) | The place, marked not on the map yet; the mapped place if the map has it after all; or why it couldn't be confirmed |
+| `find_place_on_web` | Read a business the map doesn't have from its own `website` (see [Places from the web](/usage/web-places)) | The place, marked not on the map yet; the mapped place if the map has it after all; or why it couldn't be confirmed |
 | `what_is_here` | What is at a point `at` | The address and up to 5 places right there, nearest first |
 | `places_within_reach` | Places within a travel time by walking, cycling, driving or transit from `from` | Places inside the reachable area |
 | `search_along_route` | Places along the route between two points, optionally through `stops`, by `category_ids` or `query` | Places with distance along the route and the minutes each stop adds |
